@@ -31,8 +31,8 @@ The application listens on port 8080, published on `127.0.0.1` only: put an HTTP
 | `APP_BASE_URL`                                                           | public URL, e.g. `https://artifacts.example.com`                                                    |
 | `AUTH_SECRET`                                                            | secret of 32 characters or more: `openssl rand -base64 48`                                          |
 | `POSTGRES_PASSWORD`                                                      | password of the database created by the compose file                                                |
-| `ALLOWED_EMAIL_DOMAINS`                                                  | domains allowed to sign in, e.g. `example.com,example.org`                                          |
-| `ADMIN_EMAILS`                                                           | your email, to be admin from your first sign-in                                                     |
+| `ALLOWED_EMAIL_DOMAINS`                                                  | optional: first domains allowed to sign in, e.g. `example.com`; then managed in Admin → Domains     |
+| `ADMIN_EMAILS`                                                           | your email: admin from your first sign-in, and always allowed to sign in                            |
 | `SMTP_URL`                                                               | `smtp://user:password@host:587` (or `smtps://…:465`), from your provider                            |
 | `MAIL_FROM_EMAIL`                                                        | sender, on a domain verified with that provider                                                     |
 | `S3_BUCKET`, `S3_ENDPOINT`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | optional: store content in an S3 or compatible bucket (R2, Scaleway, OVH, MinIO) instead of on disk |

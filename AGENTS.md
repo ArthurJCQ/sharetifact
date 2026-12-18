@@ -29,3 +29,5 @@ apps/server
 Services depend only on ports; routes validate input with zod then call a service; tests mount the full app with the in-memory adapters.
 
 Teams (`modules/teams`): an artifact without a team is visible to everyone; linked to a team, only to its members, its author and admins. The visibility filter is applied in the `artifacts` and `gallery` repositories; MCP accepts a `team` parameter (slug or name). A team linked to artifacts cannot be deleted.
+
+Allowed domains (`modules/domains`): admins add and remove the email domains allowed to sign in (subdomains included); `ALLOWED_EMAIL_DOMAINS` only seeds an empty list and `ADMIN_EMAILS` can always sign in. A domain linked to a team adds its new users to the team at their first sign-in, and its existing users when the link is made; unlinking removes nobody.

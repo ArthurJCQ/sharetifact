@@ -57,7 +57,8 @@ export function AdminTeamsPage() {
         <p className="page-head__subtitle">
           Un artefact lié à une team n'est visible que par ses membres (et par son auteur et les admins). Sans team, il
           est visible par tout le monde. Les membres s'ajoutent depuis la page{" "}
-          <Link to="/admin/users">Utilisateurs</Link>.
+          <Link to="/admin/users">Utilisateurs</Link>, ou automatiquement en liant un{" "}
+          <Link to="/admin/domains">domaine</Link> à la team.
         </p>
       </header>
 

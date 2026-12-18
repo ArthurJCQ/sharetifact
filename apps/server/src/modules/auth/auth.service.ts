@@ -5,8 +5,10 @@ import { generateToken, type TokenHasher } from "../../shared/crypto.js";
 import { unauthorized } from "../../shared/errors.js";
 import type { AuditLog } from "../audit/audit.js";
 import type { User, UserRepository } from "../users/user.js";
-import { isEmailAllowed } from "./email-policy.js";
-import type { AllowedDomainRepository, Mailer, MagicLinkRepository, SessionRepository } from "./ports.js";
+import type { DomainRepository } from "../domains/domains.js";
+import type { TeamRepository } from "../teams/teams.js";
+import { emailMatchesDomain, isEmailAllowed } from "./email-policy.js";
+import type { Mailer, MagicLinkRepository, SessionRepository } from "./ports.js";
 
 export const MAGIC_LINK_TTL_MINUTES = 15;
 export const SESSION_TTL_DAYS = 30;
@@ -20,7 +22,8 @@ export interface AuthServiceDeps {
   users: UserRepository;
   magicLinks: MagicLinkRepository;
   sessions: SessionRepository;
-  allowedDomains: AllowedDomainRepository;
+  allowedDomains: Pick<DomainRepository, "list">;
+  teams: Pick<TeamRepository, "addMembers">;
   mailer: Mailer;
   audit: AuditLog;
   hasher: TokenHasher;
@@ -48,7 +51,9 @@ export class AuthService {
   async requestMagicLink({ email, redirectTo }: MagicLinkRequest): Promise<void> {
     const { allowedDomains, magicLinks, mailer, hasher, clock, logger } = this.deps;
 
-    if (!isEmailAllowed(email, await allowedDomains.list())) {
+    const domains = (await allowedDomains.list()).map((d) => d.domain);
+    // ADMIN_EMAILS can always sign in, so an admin cannot lock themselves out by editing the domains.
+    if (!this.config.adminEmails.includes(email) && !isEmailAllowed(email, domains)) {
       logger.info({ domain: email.split("@")[1] }, "Lien magique refusé : domaine non autorisé");
       return;
     }
@@ -100,13 +105,32 @@ export class AuthService {
     const existing = await users.findByEmail(email);
 
     if (!existing) {
-      return users
-        .create({ email, role: isBootstrapAdmin ? "admin" : "viewer" })
-        .then((u) => users.update(u.id, { lastLoginAt: now }));
+      const created = await users.create({ email, role: isBootstrapAdmin ? "admin" : "viewer" });
+      await this.joinDomainTeams(created);
+      return users.update(created.id, { lastLoginAt: now });
     }
     return users.update(existing.id, {
       lastLoginAt: now,
       ...(isBootstrapAdmin && existing.role !== "admin" ? { role: "admin" as const } : {}),
+    });
+  }
+
+  /** A new user joins the teams linked to their email domain (subdomains included). */
+  private async joinDomainTeams(user: User): Promise<void> {
+    const { allowedDomains, teams, audit } = this.deps;
+    const teamIds = new Set(
+      (await allowedDomains.list())
+        .filter((d) => d.teamId && emailMatchesDomain(user.email, d.domain))
+        .map((d) => d.teamId!),
+    );
+    if (teamIds.size === 0) return;
+    for (const teamId of teamIds) await teams.addMembers(teamId, [user.id]);
+    await audit.record({
+      actorId: user.id,
+      action: "user.teams_joined_by_domain",
+      targetType: "user",
+      targetId: user.id,
+      metadata: { teams: [...teamIds] },
     });
   }
 }

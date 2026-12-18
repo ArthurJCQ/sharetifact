@@ -1,4 +1,4 @@
-import type { AllowedDomainRepository, Mailer, MagicLinkRepository, SessionRepository } from "../ports.js";
+import type { Mailer, MagicLinkRepository, SessionRepository } from "../ports.js";
 
 /** Implémentations en mémoire, pour les tests. */
 
@@ -43,14 +43,6 @@ export class MemorySessionRepository implements SessionRepository {
 
   async delete(tokenHash: string) {
     this.rows.delete(tokenHash);
-  }
-}
-
-export class MemoryAllowedDomainRepository implements AllowedDomainRepository {
-  constructor(private readonly domains: string[]) {}
-
-  async list() {
-    return this.domains;
   }
 }
 

@@ -15,11 +15,7 @@ import { S3ContentStore } from "./infra/storage/s3-content.store.js";
 import { SmtpMailer } from "./infra/mail/smtp-mailer.js";
 import { LogMailer } from "./infra/mail/log-mailer.js";
 import { DrizzleAuditLog } from "./modules/audit/adapters/drizzle-audit.log.js";
-import {
-  DrizzleAllowedDomainRepository,
-  DrizzleMagicLinkRepository,
-  DrizzleSessionRepository,
-} from "./modules/auth/adapters/drizzle.repositories.js";
+import { DrizzleMagicLinkRepository, DrizzleSessionRepository } from "./modules/auth/adapters/drizzle.repositories.js";
 import { AuthService } from "./modules/auth/auth.service.js";
 import {
   DrizzleAuthorizationRequestRepository,
@@ -28,6 +24,8 @@ import {
 } from "./modules/oauth/adapters/drizzle.repositories.js";
 import { CONSENT_PATH } from "./modules/oauth/oauth.routes.js";
 import { DEFAULT_REDIRECT_URIS, OAuthService } from "./modules/oauth/oauth.service.js";
+import { DrizzleDomainRepository } from "./modules/domains/adapters/drizzle-domain.repository.js";
+import { DomainsService } from "./modules/domains/domains.service.js";
 import { DrizzleGalleryRepository } from "./modules/gallery/adapters/drizzle-gallery.repository.js";
 import { GalleryService } from "./modules/gallery/gallery.service.js";
 import { DrizzleUploadRepository } from "./modules/uploads/adapters/drizzle-upload.repository.js";
@@ -57,6 +55,7 @@ export function buildContainer(env: Env, options: { logToStderr?: boolean } = {}
   const hasher = createTokenHasher(env.AUTH_SECRET);
   const categories = new DrizzleCategoryRepository(db);
   const teamRepository = new DrizzleTeamRepository(db);
+  const domainRepository = new DrizzleDomainRepository(db);
 
   const artifacts = new ArtifactsService(
     {
@@ -95,7 +94,8 @@ export function buildContainer(env: Env, options: { logToStderr?: boolean } = {}
       users,
       magicLinks: new DrizzleMagicLinkRepository(db),
       sessions: new DrizzleSessionRepository(db),
-      allowedDomains: new DrizzleAllowedDomainRepository(db),
+      allowedDomains: domainRepository,
+      teams: teamRepository,
       mailer,
       audit,
       hasher,
@@ -112,6 +112,10 @@ export function buildContainer(env: Env, options: { logToStderr?: boolean } = {}
     auth,
     users: new UsersService(users, audit, teamRepository),
     teams: new TeamsService({ teams: teamRepository, users, audit }),
+    domains: new DomainsService(
+      { domains: domainRepository, teams: teamRepository, users, audit },
+      { adminEmails: env.ADMIN_EMAILS },
+    ),
     categories,
     artifacts,
     uploads: new UploadsService(

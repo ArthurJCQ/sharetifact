@@ -22,6 +22,8 @@ import type { OAuthService } from "./modules/oauth/oauth.service.js";
 import { uploadsRoutes } from "./modules/uploads/uploads.routes.js";
 import type { UploadsService } from "./modules/uploads/uploads.service.js";
 import { taxonomyRoutes } from "./modules/taxonomy/taxonomy.routes.js";
+import { domainsRoutes } from "./modules/domains/domains.routes.js";
+import type { DomainsService } from "./modules/domains/domains.service.js";
 import { teamsRoutes } from "./modules/teams/teams.routes.js";
 import type { TeamsService } from "./modules/teams/teams.service.js";
 import type { UserRepository } from "./modules/users/user.js";
@@ -35,6 +37,7 @@ export interface AppDeps {
   auth: AuthService;
   users: UsersService;
   teams: TeamsService;
+  domains: DomainsService;
   categories: CategoryRepository;
   artifacts: ArtifactsService;
   uploads: UploadsService;
@@ -109,6 +112,7 @@ export function createApp(deps: AppDeps): Express {
   api.use("/auth", authApiRoutes(deps.auth, deps.cookie, deps.magicLinkLimiter));
   api.use(usersRoutes(deps.users));
   api.use(teamsRoutes(deps.teams));
+  api.use(domainsRoutes(deps.domains));
   api.use(taxonomyRoutes(deps.categories));
   api.use(artifactsRoutes(deps.artifacts));
   api.use(uploadsRoutes(deps.uploads));

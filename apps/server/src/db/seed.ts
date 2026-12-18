@@ -3,8 +3,8 @@ import type { Database } from "./client.js";
 
 /**
  * Données de référence, idempotentes.
- * Domaines autorisés à se connecter : variable ALLOWED_EMAIL_DOMAINS (séparés par des virgules,
- * sous-domaines inclus), ajoutés à chaque migration. Rien n'est retiré automatiquement.
+ * Allowed email domains: ALLOWED_EMAIL_DOMAINS (comma-separated, subdomains included) seeds the list
+ * only while it is empty, i.e. on first start. Admins then manage domains from the admin pages.
  */
 export function allowedDomainsFromEnv(value = process.env.ALLOWED_EMAIL_DOMAINS ?? ""): string[] {
   return value
@@ -22,7 +22,8 @@ export const DEFAULT_CATEGORIES = [
 ];
 
 export async function seedReferenceData(db: Database, domains: string[] = allowedDomainsFromEnv()): Promise<void> {
-  if (domains.length > 0) {
+  const hasDomains = (await db.select({ domain: allowedDomains.domain }).from(allowedDomains).limit(1)).length > 0;
+  if (domains.length > 0 && !hasDomains) {
     await db
       .insert(allowedDomains)
       .values(domains.map((domain) => ({ domain })))

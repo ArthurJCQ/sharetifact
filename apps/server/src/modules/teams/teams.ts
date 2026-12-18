@@ -21,6 +21,8 @@ export interface TeamRepository {
   teamsOfUsers(userIds: string[]): Promise<Map<string, TeamRefDto[]>>;
   /** Remplace la liste complète des teams d'un utilisateur. */
   setUserTeams(userId: string, teamIds: string[]): Promise<void>;
+  /** Adds users to a team, keeping existing members. Returns how many were not members yet. */
+  addMembers(teamId: string, userIds: string[]): Promise<number>;
 }
 
 /** Mots qui, à la place d'une team, veulent dire « visible par tout le monde ». */
