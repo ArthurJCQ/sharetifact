@@ -50,10 +50,13 @@ jobs:
     permissions:
       contents: read
       packages: write
-    env:
-      IMAGE: ghcr.io/${{ github.repository }}:sha-${{ github.sha }}
-      LATEST: ghcr.io/${{ github.repository }}:latest
     steps:
+      # ghcr.io refuse les majuscules, que le nom du dépôt peut contenir.
+      - name: Name the image
+        run: |
+          repo="${GITHUB_REPOSITORY,,}"
+          echo "IMAGE=ghcr.io/$repo:sha-$GITHUB_SHA" >> "$GITHUB_ENV"
+          echo "LATEST=ghcr.io/$repo:latest" >> "$GITHUB_ENV"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
