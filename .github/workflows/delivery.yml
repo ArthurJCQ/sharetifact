@@ -1,9 +1,9 @@
-# Livraison : construit l'image une fois et la pousse sur ghcr.io (ghcr.io/<dépôt>:sha-<commit> et :latest).
-# Déploiement : voir la section « Déployer » du README.
+# Delivery: builds the image once and pushes it to ghcr.io (ghcr.io/<repo>:sha-<commit> and :latest).
+# Deployment: see the "Deploy" section of the README.
 #
-# Deux entrées, depuis main uniquement :
-# - appelé par ci.yml une fois ses contrôles verts sur un push sur main ;
-# - lancé à la main (workflow_dispatch), pour un commit dont la CI est déjà verte.
+# Two entry points, from main only:
+# - called by ci.yml once its checks are green on a push to main;
+# - run manually (workflow_dispatch), for a commit whose CI is already green.
 name: Delivery
 
 on:
@@ -14,8 +14,8 @@ permissions:
   contents: read
 
 jobs:
-  # Lancement manuel : refusé hors de main, et pour un commit sans CI verte.
-  # Appelé par ci.yml, le run est déjà derrière ses contrôles : ce job est sauté.
+  # Manual run: refused outside main, and for a commit without a green CI.
+  # Called by ci.yml, the run is already past its checks: this job is skipped.
   dispatch-check:
     name: Check the manual run
     if: github.event_name == 'workflow_dispatch'
@@ -51,7 +51,7 @@ jobs:
       contents: read
       packages: write
     steps:
-      # ghcr.io refuse les majuscules, que le nom du dépôt peut contenir.
+      # ghcr.io rejects uppercase letters, which the repository name may contain.
       - name: Name the image
         run: |
           repo="${GITHUB_REPOSITORY,,}"

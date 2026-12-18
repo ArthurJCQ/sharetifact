@@ -1,6 +1,6 @@
-# Contrôles obligatoires avant fusion : typecheck, lint, format, tests et build.
-# Sur un push sur main, l'image Docker est publiée sur ghcr.io une fois ces contrôles verts
-# (delivery.yml) : aucune image n'est publiée depuis un commit rouge.
+# Required checks before merge: typecheck, lint, format, tests and build.
+# On a push to main, the Docker image is published to ghcr.io once these checks are green
+# (delivery.yml): no image is ever published from a red commit.
 name: CI
 
 on:
@@ -8,8 +8,8 @@ on:
   push:
     branches: [main]
 
-# Un run par branche. Un nouveau push annule le run de PR qu'il remplace ; sur main, les runs
-# s'enchaînent pour ne jamais couper un déploiement.
+# One run per branch. A new push cancels the PR run it replaces; on main, runs
+# queue up so a delivery is never cut short.
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -22,7 +22,7 @@ jobs:
     name: Typecheck, lint, tests, build
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    # Postgres jetable pour les tests des adaptateurs SQL (recherche plein texte, filtres).
+    # Throwaway Postgres for the SQL adapter tests (full-text search, filters).
     services:
       postgres:
         image: postgres:17
@@ -49,13 +49,13 @@ jobs:
           tar -xzf "$archive" -C "$RUNNER_TEMP" actionlint
           "$RUNNER_TEMP/actionlint" -color
       - name: Fetch the commits to scan for secrets
-        # Pull request : seulement ses commits (base..head). Push sur main : tout l'historique.
+        # Pull request: only its commits (base..head). Push to main: the whole history.
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           PR_COMMITS: ${{ github.event.pull_request.commits }}
           GITHUB_TOKEN: ${{ github.token }}
         run: |
-          # Le checkout ne garde aucun identifiant : le jeton ne sert qu'à ces fetch.
+          # The checkout keeps no credentials: the token is only used for these fetches.
           auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
           if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
             git -c http.extraheader="$auth" fetch --no-tags --depth="$((PR_COMMITS + 1))" origin "$GITHUB_SHA"
@@ -86,14 +86,14 @@ jobs:
         env:
           TEST_DATABASE_URL: postgres://sharetifact:sharetifact@localhost:5432/sharetifact_test
       - name: Committed migrations match the schema
-        # drizzle-kit ne doit rien générer : sinon une migration manque dans le commit.
+        # drizzle-kit must generate nothing: otherwise a migration is missing from the commit.
         run: |
           npm run db:generate --workspace @sharetifact/server -- --name ci-check
           git status --porcelain -- apps/server/src/db/migrations
           test -z "$(git status --porcelain -- apps/server/src/db/migrations)"
       - run: npm run build
 
-  # Push sur main, contrôles verts : publication de l'image sur ghcr.io.
+  # Push to main, checks green: publish the image to ghcr.io.
   delivery:
     name: Delivery
     needs: ci

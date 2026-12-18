@@ -1,31 +1,31 @@
-# Sharetifact : consignes pour les agents de code
+# Sharetifact: guidelines for coding agents
 
-- Répondre en français.
-- Architecture (ci-dessous) : ports dans `modules/<x>/<x>.ts`, logique dans les services, SQL uniquement dans `adapters/`, assemblage uniquement dans `container.ts`.
-- Toute nouvelle route : validation zod (schéma partagé dans packages/shared si le front l'utilise), test HTTP dans le style de `app.test.ts`.
-- Modification du schéma : éditer `src/db/schema.ts` puis `npm run db:generate`, et committer la migration générée. Ne jamais modifier une migration déjà appliquée.
-- Avant de rendre la main : `npm run typecheck && npm run lint && npm run format:check && npm test` (mêmes contrôles que la CI). Les tests SQL tournent si `TEST_DATABASE_URL` pointe vers un Postgres jetable.
-- Migrations compatibles avec la version en service : elles s'appliquent avant le déploiement du nouveau code.
+- Write in English: replies, code comments, commit messages and documentation.
+- Architecture (below): ports in `modules/<x>/<x>.ts`, logic in the services, SQL only in `adapters/`, wiring only in `container.ts`.
+- Every new route: zod validation (schema shared in packages/shared if the front end uses it), an HTTP test in the style of `app.test.ts`.
+- Schema change: edit `src/db/schema.ts` then `npm run db:generate`, and commit the generated migration. Never modify a migration that has already been applied.
+- Before handing back: `npm run typecheck && npm run lint && npm run format:check && npm test` (same checks as CI). SQL tests run if `TEST_DATABASE_URL` points to a throwaway Postgres.
+- Migrations must stay compatible with the running version: they are applied before the new code is deployed.
 
 ## Architecture
 
 ```
-packages/shared      types et schémas zod partagés front/serveur
-apps/web             SPA React + Vite ; composants maison dans src/ui (tokens --ui-*)
+packages/shared      types and zod schemas shared by front end and server
+apps/web             React + Vite SPA; in-house components in src/ui (--ui-* tokens)
 apps/server
-  src/config         lecture et validation de l'environnement
-  src/db             schéma Drizzle, migrations SQL, données de référence
-  src/modules/<x>    un dossier par domaine (auth, artifacts, gallery, mcp, oauth, uploads…)
-     <x>.ts          entités et ports (interfaces des dépôts)
-     <x>.service.ts  logique métier, sans Express ni SQL
-     <x>.routes.ts   adaptateur HTTP
-     adapters/       implémentations Drizzle et en mémoire des ports
-  src/infra          services externes (SMTP, stockage : S3, GCS ou disque)
-  src/http           middlewares transverses (session, rôles, erreurs)
-  src/container.ts   racine de composition : seul endroit qui assemble le concret
-  src/app.ts         construit l'app Express à partir de ses dépendances
+  src/config         reading and validating the environment
+  src/db             Drizzle schema, SQL migrations, reference data
+  src/modules/<x>    one folder per domain (auth, artifacts, gallery, mcp, oauth, uploads…)
+     <x>.ts          entities and ports (repository interfaces)
+     <x>.service.ts  business logic, no Express or SQL
+     <x>.routes.ts   HTTP adapter
+     adapters/       Drizzle and in-memory implementations of the ports
+  src/infra          external services (SMTP, storage: S3, GCS or disk)
+  src/http           cross-cutting middlewares (session, roles, errors)
+  src/container.ts   composition root: the only place that wires concrete implementations
+  src/app.ts         builds the Express app from its dependencies
 ```
 
-Les services ne dépendent que de ports ; les routes valident les entrées avec zod puis appellent un service ; les tests montent l'app complète avec les adaptateurs en mémoire.
+Services depend only on ports; routes validate input with zod then call a service; tests mount the full app with the in-memory adapters.
 
-Teams (`modules/teams`) : un artefact sans team est visible par tous ; lié à une team, seulement par ses membres, son auteur et les admins. Le filtre de visibilité est appliqué dans les dépôts `artifacts` et `gallery` ; le MCP accepte un paramètre `team` (slug ou nom). Une team liée à des artefacts ne peut pas être supprimée.
+Teams (`modules/teams`): an artifact without a team is visible to everyone; linked to a team, only to its members, its author and admins. The visibility filter is applied in the `artifacts` and `gallery` repositories; MCP accepts a `team` parameter (slug or name). A team linked to artifacts cannot be deleted.

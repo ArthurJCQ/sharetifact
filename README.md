@@ -1,58 +1,58 @@
 # Sharetifact
 
-Une galerie privée pour partager, dans une organisation, les artefacts produits par les assistants IA : pages HTML, composants React, documents Markdown, schémas SVG ou Mermaid.
+A private gallery for sharing, within an organization, the artifacts produced by AI assistants: HTML pages, React components, Markdown documents, SVG or Mermaid diagrams.
 
-- On publie depuis l'interface, ou directement depuis son assistant (Claude, ChatGPT, ou tout client MCP) grâce au connecteur MCP intégré.
-- Chaque artefact a un lien de partage stable, un historique de versions, une catégorie et des tags ; la galerie se filtre et se cherche.
-- On se connecte sans mot de passe, par lien magique envoyé par email, et seuls les domaines email autorisés entrent.
-- Un artefact peut être réservé à une team ; sans team, il est visible par tous les connectés.
+- Publish from the web interface, or straight from your assistant (Claude, ChatGPT, or any MCP client) through the built-in MCP connector.
+- Each artifact has a stable share link, a version history, a category and tags; the gallery can be filtered and searched.
+- Sign-in is passwordless, by a magic link sent by email, and only allowed email domains get in.
+- An artifact can be restricted to a team; without a team, every signed-in user can see it.
 
-## Comment ça marche
+## How it works
 
-Une seule application Node (API + interface) avec une base PostgreSQL. À la publication, le contenu est compilé en page HTML autonome (React compilé, Markdown et diagrammes mis en page), versionné, puis affiché dans un bac à sable isolé. Les rôles : **lecteur** par défaut, **auteur** pour publier (attribué par un admin), **admin**.
+A single Node application (API + interface) with a PostgreSQL database. On publish, the content is compiled into a standalone HTML page (React compiled, Markdown and diagrams laid out), versioned, then displayed in an isolated sandbox. Roles: **viewer** by default, **publisher** to publish (granted by an admin), **admin**.
 
-## Déployer
+## Deploy
 
-Il vous faut un serveur avec Docker, un nom de domaine en HTTPS et un compte SMTP pour envoyer les emails de connexion (Brevo, Mailgun, Amazon SES, Postmark, votre serveur interne…).
+You need a server with Docker, a domain name with HTTPS and an SMTP account to send sign-in emails (Brevo, Mailgun, Amazon SES, Postmark, your internal server…).
 
 ```bash
 curl -O https://raw.githubusercontent.com/ArthurJCQ/sharetifact/main/docker-compose.prod.yml
 curl -o .env https://raw.githubusercontent.com/ArthurJCQ/sharetifact/main/.env.example
-# éditez .env (voir ci-dessous), puis :
+# edit .env (see below), then:
 docker compose -f docker-compose.prod.yml up -d
 ```
 
-L'application écoute sur le port 8080 : mettez devant un reverse proxy HTTPS (Caddy, Traefik, nginx). Les migrations s'appliquent à chaque démarrage. L'image est publiée sur `ghcr.io/arthurjcq/sharetifact` ; la CI la met à jour à chaque push sur `main`.
+The application listens on port 8080: put an HTTPS reverse proxy in front of it (Caddy, Traefik, nginx). Migrations run on every start. The image is published to `ghcr.io/arthurjcq/sharetifact`; CI updates it on every push to `main`.
 
 ### Configuration (`.env`)
 
-| Variable                                                                 | Rôle                                                                                               |
-| ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------- |
-| `APP_BASE_URL`                                                           | URL publique, ex. `https://artefacts.example.com`                                                  |
-| `AUTH_SECRET`                                                            | secret de 32 caractères ou plus : `openssl rand -base64 48`                                        |
-| `POSTGRES_PASSWORD`                                                      | mot de passe de la base créée par le compose                                                       |
-| `ALLOWED_EMAIL_DOMAINS`                                                  | domaines autorisés à se connecter, ex. `example.com,example.org`                                   |
-| `ADMIN_EMAILS`                                                           | votre email, pour être admin dès la première connexion                                             |
-| `SMTP_URL`                                                               | `smtp://utilisateur:mot-de-passe@hôte:587` (ou `smtps://…:465`), fourni par votre service          |
-| `MAIL_FROM_EMAIL`                                                        | expéditeur, sur un domaine validé chez ce service                                                  |
-| `S3_BUCKET`, `S3_ENDPOINT`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | facultatif : contenus dans un bucket S3 ou compatible (R2, Scaleway, OVH, MinIO) au lieu du disque |
-| `GCS_BUCKET`                                                             | facultatif : contenus dans Google Cloud Storage                                                    |
+| Variable                                                                 | Purpose                                                                                             |
+| ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
+| `APP_BASE_URL`                                                           | public URL, e.g. `https://artifacts.example.com`                                                    |
+| `AUTH_SECRET`                                                            | secret of 32 characters or more: `openssl rand -base64 48`                                          |
+| `POSTGRES_PASSWORD`                                                      | password of the database created by the compose file                                                |
+| `ALLOWED_EMAIL_DOMAINS`                                                  | domains allowed to sign in, e.g. `example.com,example.org`                                          |
+| `ADMIN_EMAILS`                                                           | your email, to be admin from your first sign-in                                                     |
+| `SMTP_URL`                                                               | `smtp://user:password@host:587` (or `smtps://…:465`), from your provider                            |
+| `MAIL_FROM_EMAIL`                                                        | sender, on a domain verified with that provider                                                     |
+| `S3_BUCKET`, `S3_ENDPOINT`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | optional: store content in an S3 or compatible bucket (R2, Scaleway, OVH, MinIO) instead of on disk |
+| `GCS_BUCKET`                                                             | optional: store content in Google Cloud Storage                                                     |
 
-Sans bucket, les contenus sont écrits dans le volume `content` du compose : sauvegardez-le avec la base.
+Without a bucket, content is written to the compose `content` volume: back it up along with the database.
 
-### Connecter votre assistant
+### Connect your assistant
 
-Ajoutez un connecteur MCP distant avec l'URL `https://<votre-domaine>/mcp`. La connexion passe par OAuth ; seuls les auteurs et les admins peuvent l'autoriser. Les redirections de Claude et ChatGPT sont acceptées d'office ; pour un autre client, ajoutez son URL de redirection dans `OAUTH_EXTRA_REDIRECT_URIS`.
+Add a remote MCP connector with the URL `https://<your-domain>/mcp`. The connection goes through OAuth; only publishers and admins can authorize it. Claude and ChatGPT redirects are accepted out of the box; for another client, add its redirect URL to `OAUTH_EXTRA_REDIRECT_URIS`.
 
-## Développer
+## Develop
 
 ```bash
 cp .env.example .env
 docker compose up -d db
 npm install
 npm run db:migrate
-npm run db:seed-demo -w @sharetifact/server   # facultatif : artefacts de démonstration
-npm run dev                                   # interface sur http://localhost:5173
+npm run db:seed-demo -w @sharetifact/server   # optional: demo artifacts
+npm run dev                                   # interface on http://localhost:5173
 ```
 
-Sans `SMTP_URL`, le lien de connexion s'affiche dans les logs du serveur. Les consignes de code et l'architecture sont dans [AGENTS.md](AGENTS.md).
+Without `SMTP_URL`, the sign-in link is printed in the server logs. Coding guidelines and architecture are in [AGENTS.md](AGENTS.md).

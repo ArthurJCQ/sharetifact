@@ -1,13 +1,13 @@
-# Déploiement minimal sur un serveur : base, migrations puis application, contenus sur un volume.
-# Renseignez .env (voir README), puis : docker compose -f docker-compose.prod.yml up -d
-# Mettez un reverse proxy HTTPS (Caddy, Traefik, nginx…) devant le port 8080.
+# Minimal server deployment: database, migrations then application, content on a volume.
+# Fill in .env (see README), then: docker compose -f docker-compose.prod.yml up -d
+# Put an HTTPS reverse proxy (Caddy, Traefik, nginx…) in front of port 8080.
 services:
   db:
     image: postgres:17
     restart: unless-stopped
     environment:
       POSTGRES_USER: sharetifact
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?définissez POSTGRES_PASSWORD dans .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
       POSTGRES_DB: sharetifact
     volumes:
       - pgdata:/var/lib/postgresql/data
