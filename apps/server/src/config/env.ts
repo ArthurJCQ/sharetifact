@@ -21,7 +21,8 @@ const envSchema = z
       .url()
       .transform((u) => u.replace(/\/$/, "")),
     AUTH_SECRET: z.string().min(32),
-    BREVO_API_KEY: z
+    /** Serveur SMTP d'envoi des liens : smtp://utilisateur:mot-de-passe@hôte:587 ou smtps://…:465. */
+    SMTP_URL: z
       .string()
       .optional()
       .transform((v) => v || undefined),
@@ -29,17 +30,34 @@ const envSchema = z
     MAIL_FROM_NAME: z.string().default("Sharetifact"),
     ADMIN_EMAILS: csv,
     WEB_DIST_DIR: z.string().optional(),
-    /** Bucket Cloud Storage des contenus. Sans bucket, les contenus vont sur le disque (STORAGE_DIR). */
-    STORAGE_BUCKET: z
+    /**
+     * Stockage des contenus, au choix : bucket compatible S3 (S3_BUCKET), bucket Google Cloud Storage
+     * (GCS_BUCKET), sinon le disque (STORAGE_DIR, à placer sur un volume persistant en production).
+     */
+    S3_BUCKET: z
       .string()
       .optional()
       .transform((v) => v || undefined),
-    STORAGE_DIR: z.string().default(".data/content"),
+    /** Point d'accès d'un service compatible S3 autre qu'AWS (R2, Scaleway, OVH, MinIO…). */
+    S3_ENDPOINT: z
+      .string()
+      .optional()
+      .transform((v) => v || undefined),
+    S3_REGION: z.string().default("us-east-1"),
+    S3_FORCE_PATH_STYLE: z
+      .enum(["true", "false", ""])
+      .default("")
+      .transform((v) => v === "true"),
+    GCS_BUCKET: z
+      .string()
+      .optional()
+      .transform((v) => v || undefined),
     /** Domaine d'univers Google Cloud (clouds souverains ou dédiés), si les bibliothèques ne le détectent pas seules. */
     GCS_UNIVERSE_DOMAIN: z
       .string()
       .optional()
       .transform((v) => v || undefined),
+    STORAGE_DIR: z.string().default(".data/content"),
     /** Redirections OAuth acceptées en plus de celles des assistants courants (DEFAULT_REDIRECT_URIS) et des boucles locales. */
     OAUTH_EXTRA_REDIRECT_URIS: csv,
     /** Mode MCP stdio (local) : compte au nom duquel les outils publient. */
@@ -49,13 +67,9 @@ const envSchema = z
       .transform((v) => v?.trim().toLowerCase() || undefined)
       .pipe(z.string().email().optional()),
   })
-  .refine((e) => e.NODE_ENV !== "production" || e.BREVO_API_KEY, {
-    message: "BREVO_API_KEY est obligatoire en production",
-    path: ["BREVO_API_KEY"],
-  })
-  .refine((e) => e.NODE_ENV !== "production" || e.STORAGE_BUCKET, {
-    message: "STORAGE_BUCKET est obligatoire en production",
-    path: ["STORAGE_BUCKET"],
+  .refine((e) => e.NODE_ENV !== "production" || e.SMTP_URL, {
+    message: "SMTP_URL est obligatoire en production",
+    path: ["SMTP_URL"],
   });
 
 export type Env = z.infer<typeof envSchema>;

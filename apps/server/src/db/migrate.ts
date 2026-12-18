@@ -6,7 +6,7 @@ import { seedReferenceData } from "./seed.js";
 
 /**
  * Applique les migrations puis les données de référence.
- * À lancer avant chaque déploiement (voir docs/deploy.md).
+ * Lancé avant chaque démarrage (service migrate de docker-compose.prod.yml).
  */
 async function main() {
   const url = process.env.DATABASE_URL;

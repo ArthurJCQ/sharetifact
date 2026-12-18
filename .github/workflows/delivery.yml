@@ -1,5 +1,5 @@
 # Livraison : construit l'image une fois et la pousse sur ghcr.io (ghcr.io/<dépôt>:sha-<commit> et :latest).
-# Le déploiement lui-même dépend de votre hébergeur : voir docs/deploy.md.
+# Déploiement : voir la section « Déployer » du README.
 #
 # Deux entrées, depuis main uniquement :
 # - appelé par ci.yml une fois ses contrôles verts sur un push sur main ;

@@ -6,12 +6,13 @@ import type { AppDeps } from "./app.js";
 import type { Env } from "./config/env.js";
 import { createDatabase } from "./db/client.js";
 import { sessionCookieConfig } from "./http/cookies.js";
-import { BrevoMailer } from "./infra/mail/brevo-mailer.js";
 import { FsContentStore } from "./infra/storage/fs-content.store.js";
 import { GcsContentStore } from "./infra/storage/gcs-content.store.js";
 import { DrizzleArtifactRepository } from "./modules/artifacts/adapters/drizzle-artifact.repository.js";
 import { ArtifactsService } from "./modules/artifacts/artifacts.service.js";
 import { DefaultArtifactBuilder } from "./modules/artifacts/build/builder.js";
+import { S3ContentStore } from "./infra/storage/s3-content.store.js";
+import { SmtpMailer } from "./infra/mail/smtp-mailer.js";
 import { LogMailer } from "./infra/mail/log-mailer.js";
 import { DrizzleAuditLog } from "./modules/audit/adapters/drizzle-audit.log.js";
 import {
@@ -46,9 +47,12 @@ export function buildContainer(env: Env, options: { logToStderr?: boolean } = {}
 
   const users = new DrizzleUserRepository(db);
   const audit = new DrizzleAuditLog(db);
-  const mailer = env.BREVO_API_KEY
-    ? new BrevoMailer(env.BREVO_API_KEY, { email: env.MAIL_FROM_EMAIL, name: env.MAIL_FROM_NAME })
+  const mailer = env.SMTP_URL
+    ? SmtpMailer.fromUrl(env.SMTP_URL, { email: env.MAIL_FROM_EMAIL, name: env.MAIL_FROM_NAME })
     : new LogMailer(logger);
+  if (env.NODE_ENV === "production" && !env.S3_BUCKET && !env.GCS_BUCKET) {
+    logger.warn({ dir: path.resolve(env.STORAGE_DIR) }, "Contenus stockés sur le disque : montez un volume persistant");
+  }
 
   const hasher = createTokenHasher(env.AUTH_SECRET);
   const categories = new DrizzleCategoryRepository(db);
@@ -59,9 +63,15 @@ export function buildContainer(env: Env, options: { logToStderr?: boolean } = {}
       artifacts: new DrizzleArtifactRepository(db),
       categories,
       teams: teamRepository,
-      content: env.STORAGE_BUCKET
-        ? new GcsContentStore(env.STORAGE_BUCKET, { universeDomain: env.GCS_UNIVERSE_DOMAIN })
-        : new FsContentStore(path.resolve(env.STORAGE_DIR)),
+      content: env.S3_BUCKET
+        ? new S3ContentStore(env.S3_BUCKET, {
+            endpoint: env.S3_ENDPOINT,
+            region: env.S3_REGION,
+            forcePathStyle: env.S3_FORCE_PATH_STYLE,
+          })
+        : env.GCS_BUCKET
+          ? new GcsContentStore(env.GCS_BUCKET, { universeDomain: env.GCS_UNIVERSE_DOMAIN })
+          : new FsContentStore(path.resolve(env.STORAGE_DIR)),
       builder: new DefaultArtifactBuilder(),
       audit,
     },

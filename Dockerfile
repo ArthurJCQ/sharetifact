@@ -19,7 +19,10 @@ RUN npm run build && npm prune --omit=dev && mkdir -p apps/server/node_modules
 # ─── Runtime ─────────────────────────────────────────────────────────────
 FROM node:22-slim AS runtime
 ENV NODE_ENV=production
+# Contenus des artefacts sur le disque si aucun bucket n'est configuré : montez un volume sur /data.
+ENV STORAGE_DIR=/data/content
 WORKDIR /app
+RUN mkdir -p /data/content && chown -R node:node /data
 
 COPY --from=build /app/package.json ./
 COPY --from=build /app/node_modules ./node_modules

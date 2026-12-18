@@ -1,0 +1,46 @@
+# Déploiement minimal sur un serveur : base, migrations puis application, contenus sur un volume.
+# Renseignez .env (voir README), puis : docker compose -f docker-compose.prod.yml up -d
+# Mettez un reverse proxy HTTPS (Caddy, Traefik, nginx…) devant le port 8080.
+services:
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: sharetifact
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?définissez POSTGRES_PASSWORD dans .env}
+      POSTGRES_DB: sharetifact
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sharetifact"]
+      interval: 5s
+      retries: 10
+
+  migrate:
+    image: ${SHARETIFACT_IMAGE:-ghcr.io/arthurjcq/sharetifact:latest}
+    command: ["node", "apps/server/dist/migrate.js"]
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://sharetifact:${POSTGRES_PASSWORD}@db:5432/sharetifact
+    depends_on:
+      db:
+        condition: service_healthy
+
+  app:
+    image: ${SHARETIFACT_IMAGE:-ghcr.io/arthurjcq/sharetifact:latest}
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgres://sharetifact:${POSTGRES_PASSWORD}@db:5432/sharetifact
+    ports:
+      - "8080:8080"
+    volumes:
+      - content:/data
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+volumes:
+  pgdata:
+  content:

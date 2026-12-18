@@ -6,6 +6,6 @@ export class LogMailer implements Mailer {
   constructor(private readonly logger: Logger) {}
 
   async sendMagicLink(input: { to: string; url: string }): Promise<void> {
-    this.logger.warn({ to: input.to, url: input.url }, "Lien magique (non envoyé, pas de BREVO_API_KEY)");
+    this.logger.warn({ to: input.to, url: input.url }, "Lien magique (non envoyé, pas de SMTP_URL)");
   }
 }
