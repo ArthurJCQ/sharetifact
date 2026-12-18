@@ -1,4 +1,5 @@
 import type {
+  AllowedDomainDto,
   ApiError,
   ArtifactDetailDto,
   ArtifactStatus,
@@ -46,6 +47,12 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   return (res.status === 204 ? undefined : await res.json()) as T;
 }
 
+/** A domain after a change, and how many existing users just joined its team. */
+export interface DomainChange {
+  domain: AllowedDomainDto;
+  addedToTeam: number;
+}
+
 const json = (method: string, body: unknown): RequestInit => ({ method, body: JSON.stringify(body) });
 
 export const api = {
@@ -66,6 +73,15 @@ export const api = {
   createTeam: (name: string) =>
     request<{ team: TeamRefDto & { id: string } }>("/api/admin/teams", json("POST", { name })).then((r) => r.team),
   deleteTeam: (id: string) => request<void>(`/api/admin/teams/${id}`, { method: "DELETE" }),
+
+  // Allowed domains
+  domains: () => request<{ domains: AllowedDomainDto[] }>("/api/admin/domains").then((r) => r.domains),
+  addDomain: (domain: string, teamId: string | null) =>
+    request<DomainChange>("/api/admin/domains", json("POST", { domain, teamId })),
+  setDomainTeam: (domain: string, teamId: string | null) =>
+    request<DomainChange>(`/api/admin/domains/${encodeURIComponent(domain)}`, json("PATCH", { teamId })),
+  deleteDomain: (domain: string) =>
+    request<void>(`/api/admin/domains/${encodeURIComponent(domain)}`, { method: "DELETE" }),
 
   // Galerie
   gallery: (params: URLSearchParams) => request<GalleryPageDto>(`/api/artifacts?${params.toString()}`),

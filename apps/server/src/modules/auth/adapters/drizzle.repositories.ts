@@ -1,7 +1,7 @@
 import { and, eq, gt, isNull } from "drizzle-orm";
 import type { Database } from "../../../db/client.js";
-import { allowedDomains, magicLinks, sessions } from "../../../db/schema.js";
-import type { AllowedDomainRepository, MagicLinkRepository, SessionRepository } from "../ports.js";
+import { magicLinks, sessions } from "../../../db/schema.js";
+import type { MagicLinkRepository, SessionRepository } from "../ports.js";
 
 export class DrizzleMagicLinkRepository implements MagicLinkRepository {
   constructor(private readonly db: Database) {}
@@ -47,14 +47,5 @@ export class DrizzleSessionRepository implements SessionRepository {
 
   async delete(tokenHash: string) {
     await this.db.delete(sessions).where(eq(sessions.tokenHash, tokenHash));
-  }
-}
-
-export class DrizzleAllowedDomainRepository implements AllowedDomainRepository {
-  constructor(private readonly db: Database) {}
-
-  async list() {
-    const rows = await this.db.select({ domain: allowedDomains.domain }).from(allowedDomains);
-    return rows.map((r) => r.domain);
   }
 }

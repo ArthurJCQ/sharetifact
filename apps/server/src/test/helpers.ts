@@ -4,11 +4,12 @@ import { createApp } from "../app.js";
 import { sessionCookieConfig } from "../http/cookies.js";
 import { MemoryAuditLog } from "../modules/audit/adapters/memory-audit.log.js";
 import {
-  MemoryAllowedDomainRepository,
   MemoryMagicLinkRepository,
   MemoryMailer,
   MemorySessionRepository,
 } from "../modules/auth/adapters/memory.repositories.js";
+import { MemoryDomainRepository } from "../modules/domains/adapters/memory-domain.repository.js";
+import { DomainsService } from "../modules/domains/domains.service.js";
 import { AuthService } from "../modules/auth/auth.service.js";
 import { MemoryContentStore } from "../infra/storage/memory-content.store.js";
 import { MemoryArtifactRepository } from "../modules/artifacts/adapters/memory-artifact.repository.js";
@@ -71,6 +72,7 @@ export function buildTestContext(opts: { adminEmails?: string[]; galleryEntries?
   const teamRepository: MemoryTeamRepository = new MemoryTeamRepository((teamId): number =>
     artifactRepository.countByTeam(teamId),
   );
+  const domainRepository = new MemoryDomainRepository(["example.com", "example.org"], teamRepository);
   const artifactRepository: MemoryArtifactRepository = new MemoryArtifactRepository(
     users,
     CATEGORIES,
@@ -108,7 +110,8 @@ export function buildTestContext(opts: { adminEmails?: string[]; galleryEntries?
       users,
       magicLinks,
       sessions,
-      allowedDomains: new MemoryAllowedDomainRepository(["example.com", "example.org"]),
+      allowedDomains: domainRepository,
+      teams: teamRepository,
       mailer,
       audit,
       hasher,
@@ -124,6 +127,10 @@ export function buildTestContext(opts: { adminEmails?: string[]; galleryEntries?
     auth,
     users: new UsersService(users, audit, teamRepository),
     teams: new TeamsService({ teams: teamRepository, users, audit }),
+    domains: new DomainsService(
+      { domains: domainRepository, teams: teamRepository, users, audit },
+      { adminEmails: opts.adminEmails ?? [] },
+    ),
     categories,
     artifacts,
     uploads,
@@ -148,6 +155,7 @@ export function buildTestContext(opts: { adminEmails?: string[]; galleryEntries?
     artifacts,
     artifactRepository,
     teamRepository,
+    domainRepository,
     content,
     oauthTokens,
     gallery,

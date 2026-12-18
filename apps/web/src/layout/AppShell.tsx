@@ -1,7 +1,7 @@
 import { ActionButton, DropdownMenu, DropdownMenuItem, IconButton } from "../ui";
 import type { ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
-import { GridIcon, LogoutIcon, PlusIcon, TeamIcon, UserIcon, UsersIcon } from "../components/icons";
+import { GlobeIcon, GridIcon, LogoutIcon, PlusIcon, TeamIcon, UserIcon, UsersIcon } from "../components/icons";
 import { personName } from "../format";
 import { useSession } from "../session";
 
@@ -75,6 +75,13 @@ function Header() {
                   </NavItem>
                   <NavItem to="/admin/teams" current={location.pathname.startsWith("/admin/teams")} icon={<TeamIcon />}>
                     Teams
+                  </NavItem>
+                  <NavItem
+                    to="/admin/domains"
+                    current={location.pathname.startsWith("/admin/domains")}
+                    icon={<GlobeIcon />}
+                  >
+                    Domaines
                   </NavItem>
                 </>
               )}

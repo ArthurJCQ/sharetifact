@@ -10,6 +10,8 @@ export * from "./artifacts.js";
 export * from "./gallery.js";
 // Teams : visibilité restreinte des artefacts.
 export * from "./teams.js";
+// Allowed email domains, each optionally linked to a team.
+export * from "./domains.js";
 
 /** Chemin relatif interne uniquement (pas de redirection ouverte). */
 export const safeRedirectPath = z

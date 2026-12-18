@@ -57,4 +57,14 @@ export class MemoryTeamRepository implements TeamRepository {
     const others = this.members.filter((m) => m.userId !== userId);
     this.members.splice(0, this.members.length, ...others, ...teamIds.map((teamId) => ({ teamId, userId })));
   }
+
+  async addMembers(teamId: string, userIds: string[]) {
+    // Like the foreign key in Postgres.
+    if (!this.rows.has(teamId)) throw new Error(`Unknown team: ${teamId}`);
+    const added = [...new Set(userIds)].filter(
+      (userId) => !this.members.some((m) => m.teamId === teamId && m.userId === userId),
+    );
+    this.members.push(...added.map((userId) => ({ teamId, userId })));
+    return added.length;
+  }
 }

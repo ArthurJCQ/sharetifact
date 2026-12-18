@@ -82,4 +82,14 @@ export class DrizzleTeamRepository implements TeamRepository {
       if (teamIds.length > 0) await tx.insert(teamMembers).values(teamIds.map((teamId) => ({ teamId, userId })));
     });
   }
+
+  async addMembers(teamId: string, userIds: string[]): Promise<number> {
+    if (userIds.length === 0) return 0;
+    const rows = await this.db
+      .insert(teamMembers)
+      .values([...new Set(userIds)].map((userId) => ({ teamId, userId })))
+      .onConflictDoNothing()
+      .returning({ userId: teamMembers.userId });
+    return rows.length;
+  }
 }

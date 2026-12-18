@@ -18,10 +18,6 @@ export interface SessionRepository {
   delete(tokenHash: string): Promise<void>;
 }
 
-export interface AllowedDomainRepository {
-  list(): Promise<string[]>;
-}
-
 export interface Mailer {
   sendMagicLink(input: { to: string; url: string; expiresInMinutes: number }): Promise<void>;
 }
