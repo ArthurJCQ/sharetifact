@@ -835,6 +835,12 @@ code {
 .team-form > :first-child {
   flex: 1 1 260px;
 }
+.mcp-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ui-spacing-xs);
+  white-space: nowrap;
+}
 .team-checks {
   display: flex;
   flex-wrap: wrap;

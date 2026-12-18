@@ -212,6 +212,56 @@ describe("Connecteur MCP : OAuth 2.1", () => {
   });
 });
 
+describe("Connecteur MCP : révocation par un admin", () => {
+  const refresh = (ctx: Ctx, clientId: string, token: string) =>
+    request(ctx.app)
+      .post("/token")
+      .type("form")
+      .send({ grant_type: "refresh_token", client_id: clientId, refresh_token: token });
+
+  it("liste les connexions actives et laisse un admin les couper", async () => {
+    const ctx = testContext();
+    const { cookie, clientId, tokens } = await connect(ctx);
+    const admin = await loginAs(ctx, "admin@example.org", "admin");
+    const authorId = (await ctx.users.findByEmail("auteur@example.org"))!.id;
+    const connections = async () =>
+      (await request(ctx.app).get("/api/admin/users").set("Cookie", admin).expect(200)).body.users.find(
+        (u: { id: string }) => u.id === authorId,
+      ).mcpConnections;
+    expect(await connections()).toBe(1);
+
+    await request(ctx.app).delete(`/api/admin/users/${authorId}/mcp-connections`).set("Cookie", cookie).expect(403);
+    const res = await request(ctx.app)
+      .delete(`/api/admin/users/${authorId}/mcp-connections`)
+      .set("Cookie", admin)
+      .expect(200);
+    expect(res.body).toEqual({ revoked: 1 });
+    expect(await connections()).toBe(0);
+
+    // Le jeton d'accès et le jeton de rafraîchissement ne servent plus : l'assistant doit refaire le consentement.
+    await rpc(ctx, tokens.access_token, "tools/list").expect(401);
+    expect((await refresh(ctx, clientId, tokens.refresh_token).expect(400)).body.error).toBe("invalid_grant");
+    expect(ctx.audit.events.map((e) => e.action)).toContain("user.mcp_connections_revoked");
+    await request(ctx.app)
+      .delete("/api/admin/users/00000000-0000-4000-8000-000000000000/mcp-connections")
+      .set("Cookie", admin)
+      .expect(404);
+  });
+
+  it("coupe les connexions d'un Auteur redevenu lecteur", async () => {
+    const ctx = testContext();
+    const { tokens } = await connect(ctx);
+    const admin = await loginAs(ctx, "admin@example.org", "admin");
+    const authorId = (await ctx.users.findByEmail("auteur@example.org"))!.id;
+    await request(ctx.app)
+      .patch(`/api/admin/users/${authorId}/role`)
+      .set("Cookie", admin)
+      .send({ role: "viewer" })
+      .expect(200);
+    await rpc(ctx, tokens.access_token, "tools/list").expect(401);
+  });
+});
+
 describe("Connecteur MCP : outils", () => {
   it("expose les 12 outils avec leurs annotations", async () => {
     const ctx = testContext();
@@ -312,7 +362,7 @@ describe("Connecteur MCP : outils", () => {
     expect(taxonomy.tags).toEqual([{ slug: "organisation", name: "Organisation", count: 1 }]);
   });
 
-  it("publie pour une team si elle est donnée, pour tout le monde sinon", async () => {
+  it("publie pour une team si elle est donnée, en interne sinon", async () => {
     const ctx = testContext();
     const { tokens } = await connect(ctx);
     const token = tokens.access_token;

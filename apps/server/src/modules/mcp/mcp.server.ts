@@ -22,7 +22,7 @@ Gros contenus (plus de ~40 Ko, ou plusieurs centaines de lignes) : ne les passez
 - Sinon : start_upload, puis append_chunk pour chaque morceau d'environ ${RECOMMENDED_CHUNK_BYTES / 1024} Ko (part = 1, 2, 3…, coupés n'importe où, recopiés à l'identique, sans rien ajouter entre les morceaux), puis finish_upload avec le nombre de morceaux, puis publish_artifact ou update_artifact avec upload_id.
 Un envoi terminé reste utilisable une heure : si la compilation échoue, corrigez par update_artifact avec edits[] ou refaites un envoi.
 Appelez list_taxonomy avant de choisir une catégorie ou des tags, pour réutiliser les noms existants.
-Teams : si la demande de partage mentionne une team (ou une équipe), passez-la dans team (slug ou nom, voir list_taxonomy) ; l'artefact n'est alors visible que par les membres de cette team. Si aucune team n'est mentionnée, ne passez pas team : l'artefact est visible par tout le monde.
+Teams : si la demande de partage mentionne une team (ou une équipe), passez-la dans team (slug ou nom, voir list_taxonomy) ; l'artefact n'est alors visible que par les membres de cette team. Si aucune team n'est mentionnée, ne passez pas team : l'artefact reste interne, visible seulement par les Auteurs et les admins (jamais par les lecteurs, par exemple les clients) ; dites-le à l'utilisateur.
 Lien de partage : après publish_artifact, update_artifact, restore_version et set_status, affichez TOUJOURS à l'utilisateur le lien shareUrl renvoyé, en entier et tel quel (lien cliquable, sans le raccourcir ni le reformuler), pour qu'il puisse le copier et l'envoyer à qui il veut. Ce lien reste le même d'une version à l'autre et montre toujours la dernière version, en pleine page ; il est ouvert à toute adresse email d'un domaine autorisé, après connexion par lien magique. N'inventez jamais un lien : utilisez celui de la réponse.
 Rappel : pas de données confidentielles, l'auteur est responsable de ce qu'il partage.`;
 
@@ -33,7 +33,7 @@ const teamShape = z
   .nullable()
   .optional()
   .describe(
-    "Team qui pourra voir l'artefact (slug ou nom, voir list_taxonomy). À ne passer que si la demande mentionne une team ; sans team, visible par tout le monde.",
+    "Team qui pourra voir l'artefact (slug ou nom, voir list_taxonomy). À ne passer que si la demande mentionne une team ; sans team, l'artefact est interne (Auteurs et admins seulement).",
   );
 
 /** Résultat d'écriture : le lien de partage en tête, dans un bloc à part, puis le détail en JSON. */
@@ -181,7 +181,7 @@ export function createMcpServer(artifacts: ArtifactsService, uploads: UploadsSer
         category: z.string().optional(),
         tags: tagsShape.optional().describe("Remplace la liste complète des tags"),
         team: teamShape.describe(
-          "Change la team qui peut voir l'artefact (slug ou nom) ; « tout le monde » ou null pour le rendre visible par tous. Absent : inchangée.",
+          "Change la team qui peut voir l'artefact (slug ou nom) ; « interne » ou null pour le réserver aux Auteurs et admins. Absent : inchangée.",
         ),
         note: z.string().optional().describe("Note de version"),
       },

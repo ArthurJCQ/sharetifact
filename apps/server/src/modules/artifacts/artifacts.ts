@@ -31,7 +31,7 @@ export interface Artifact {
   status: ArtifactStatus;
   category: { id: string; slug: string; name: string } | null;
   tags: { slug: string; name: string }[];
-  /** Team qui peut voir l'artefact ; null : tout le monde. */
+  /** Team qui peut voir l'artefact ; null : interne, visible par les Auteurs et les admins. */
   team: { id: string; slug: string; name: string } | null;
   author: Person;
   currentVersion: ArtifactVersion;
@@ -76,10 +76,10 @@ export interface ArtifactSearch {
   tagSlugs?: string[];
   authorId?: string;
   /**
-   * Visibilité : un admin voit tout ; les autres voient le publié sans team ou d'une de leurs teams,
-   * plus tous leurs propres artefacts.
+   * Visibilité : un admin voit tout ; les autres voient le publié d'une de leurs teams, le publié sans team
+   * s'ils sont Auteurs (seesTeamless), plus tous leurs propres artefacts.
    */
-  viewer: { id: string; isAdmin: boolean; teamIds: string[] };
+  viewer: { id: string; isAdmin: boolean; seesTeamless: boolean; teamIds: string[] };
   includeArchived?: boolean;
   limit: number;
 }

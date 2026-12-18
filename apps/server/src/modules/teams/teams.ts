@@ -25,12 +25,15 @@ export interface TeamRepository {
   addMembers(teamId: string, userIds: string[]): Promise<number>;
 }
 
-/** Mots qui, à la place d'une team, veulent dire « visible par tout le monde ». */
-export const EVERYONE_ALIASES = new Set(["tout-le-monde", "tous", "public", "everyone", "all"]);
+/**
+ * Mots qui, à la place d'une team, veulent dire « sans team » : l'artefact est alors interne (Auteurs et admins).
+ * Les anciens alias (« tout le monde »…) restent acceptés pour les assistants déjà configurés.
+ */
+export const EVERYONE_ALIASES = new Set(["interne", "internal", "tout-le-monde", "tous", "public", "everyone", "all"]);
 
 /**
- * Team demandée pour un artefact : undefined ne change rien, null, vide ou « tout le monde » rend l'artefact
- * visible par tous, sinon le slug ou le nom d'une team existante (erreur 400 listant les teams sinon).
+ * Team demandée pour un artefact : undefined ne change rien, null, vide ou « interne » le rend interne
+ * (Auteurs et admins), sinon le slug ou le nom d'une team existante (erreur 400 listant les teams sinon).
  */
 export function matchTeam(input: string | null | undefined, teams: Team[]): Team | null | undefined {
   if (input === undefined) return undefined;
@@ -40,5 +43,5 @@ export function matchTeam(input: string | null | undefined, teams: Team[]): Team
   if (found) return { id: found.id, slug: found.slug, name: found.name };
   if (EVERYONE_ALIASES.has(wanted)) return null;
   const known = teams.length ? `Teams : ${teams.map((t) => t.slug).join(", ")}.` : "Aucune team n'existe encore.";
-  throw badRequest(`Team inconnue : « ${input} ». ${known} Sans team, l'artefact est visible par tout le monde.`);
+  throw badRequest(`Team inconnue : « ${input} ». ${known} Sans team, l'artefact est interne (Auteurs et admins).`);
 }

@@ -1,12 +1,13 @@
 import type { ArtifactCardDto, ArtifactStatus, ArtifactType, FacetDto, GallerySort } from "@sharetifact/shared";
 
 /**
- * Visibilité des teams : un admin voit tout ; les autres voient les artefacts sans team, ceux de leurs teams,
- * et les leurs.
+ * Visibilité des teams : un admin voit tout ; les autres voient les artefacts de leurs teams et les leurs ;
+ * les artefacts sans team (internes) seulement s'ils sont Auteurs (seesTeamless).
  */
 export interface GalleryViewer {
   id: string;
   isAdmin: boolean;
+  seesTeamless: boolean;
   teamIds: string[];
 }
 

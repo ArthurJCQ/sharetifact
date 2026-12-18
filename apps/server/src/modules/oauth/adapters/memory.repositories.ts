@@ -68,4 +68,24 @@ export class MemoryOAuthTokenRepository implements OAuthTokenRepository {
   async revokeFamily(familyId: string, now: Date) {
     for (const row of this.rows) if (row.familyId === familyId && !row.revokedAt) row.revokedAt = now;
   }
+  async countActiveConnections(userIds: string[], now: Date) {
+    const families = new Map<string, Set<string>>();
+    for (const row of this.activeRefresh(now)) {
+      if (!userIds.includes(row.userId)) continue;
+      families.set(row.userId, (families.get(row.userId) ?? new Set()).add(row.familyId));
+    }
+    return new Map([...families].map(([userId, set]) => [userId, set.size]));
+  }
+  async revokeAllForUser(userId: string, now: Date) {
+    const connections = new Set(
+      this.activeRefresh(now)
+        .filter((r) => r.userId === userId)
+        .map((r) => r.familyId),
+    );
+    for (const row of this.rows) if (row.userId === userId && !row.revokedAt) row.revokedAt = now;
+    return connections.size;
+  }
+  private activeRefresh(now: Date) {
+    return this.rows.filter((r) => r.kind === "refresh" && !r.revokedAt && r.expiresAt > now);
+  }
 }

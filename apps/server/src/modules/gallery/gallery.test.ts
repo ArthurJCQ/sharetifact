@@ -24,9 +24,11 @@ function entry(id: string, patch: Partial<MemoryGalleryEntry> = {}): MemoryGalle
   };
 }
 
+/** Connecte jane en Auteur : elle voit les artefacts sans team (internes), comme ses collègues. */
 async function setup(entries: MemoryGalleryEntry[]) {
   const ctx = buildTestContext({ galleryEntries: entries });
   const { cookie, user } = await loginAs(ctx, "jane@example.org");
+  await ctx.users.update(user.id, { role: "publisher" });
   const list = async (query = "") =>
     (await request(ctx.app).get(`/api/artifacts${query}`).set("Cookie", cookie).expect(200)).body as GalleryPageDto;
   return { ctx, cookie, user, list };
@@ -84,19 +86,24 @@ describe("GET /api/artifacts", () => {
     expect(res.body.items.map((i: { id: string }) => i.id).sort()).toEqual(["mine", "mine-draft"]);
   });
 
-  it("ne montre les artefacts d'une team qu'à ses membres", async () => {
+  it("ne montre les artefacts d'une team qu'à ses membres, et ceux sans team qu'aux Auteurs", async () => {
     const ctx = buildTestContext();
     const { cookie, user } = await loginAs(ctx, "jane@example.org");
     const team = await ctx.teamRepository.create({ slug: "rh", name: "RH" });
-    ctx.gallery.entries.push(entry("open"), entry("rh", { teamId: team.id, team: { slug: "rh", name: "RH" } }));
+    ctx.gallery.entries.push(entry("internal"), entry("rh", { teamId: team.id, team: { slug: "rh", name: "RH" } }));
     const ids = async () =>
       (await request(ctx.app).get("/api/artifacts").set("Cookie", cookie).expect(200)).body.items.map(
         (i: { id: string }) => i.id,
       );
-    expect(await ids()).toEqual(["open"]);
-    expect((await request(ctx.app).get("/api/gallery/facets").set("Cookie", cookie)).body.total).toBe(1);
+    // Lectrice sans team : rien.
+    expect(await ids()).toEqual([]);
+    expect((await request(ctx.app).get("/api/gallery/facets").set("Cookie", cookie)).body.total).toBe(0);
+    // Membre de la team : seulement les artefacts de la team.
     await ctx.teamRepository.setUserTeams(user.id, [team.id]);
-    expect((await ids()).sort()).toEqual(["open", "rh"]);
+    expect(await ids()).toEqual(["rh"]);
+    // Auteure : les artefacts internes en plus.
+    await ctx.users.update(user.id, { role: "publisher" });
+    expect((await ids()).sort()).toEqual(["internal", "rh"]);
   });
 
   it("trie et pagine par 24", async () => {

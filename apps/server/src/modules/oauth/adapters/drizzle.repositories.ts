@@ -1,4 +1,4 @@
-import { and, eq, gt, isNull } from "drizzle-orm";
+import { and, countDistinct, eq, gt, inArray, isNull } from "drizzle-orm";
 import type { Database } from "../../../db/client.js";
 import { oauthAuthorizationRequests, oauthClients, oauthTokens } from "../../../db/schema.js";
 import type {
@@ -127,5 +127,33 @@ export class DrizzleOAuthTokenRepository implements OAuthTokenRepository {
       .update(oauthTokens)
       .set({ revokedAt: now })
       .where(and(eq(oauthTokens.familyId, familyId), isNull(oauthTokens.revokedAt)));
+  }
+
+  async countActiveConnections(userIds: string[], now: Date) {
+    if (userIds.length === 0) return new Map<string, number>();
+    const rows = await this.db
+      .select({ userId: oauthTokens.userId, connections: countDistinct(oauthTokens.familyId) })
+      .from(oauthTokens)
+      .where(and(inArray(oauthTokens.userId, userIds), this.activeRefresh(now)))
+      .groupBy(oauthTokens.userId);
+    return new Map(rows.map((r) => [r.userId, Number(r.connections)]));
+  }
+
+  async revokeAllForUser(userId: string, now: Date) {
+    return this.db.transaction(async (tx) => {
+      const [active] = await tx
+        .select({ connections: countDistinct(oauthTokens.familyId) })
+        .from(oauthTokens)
+        .where(and(eq(oauthTokens.userId, userId), this.activeRefresh(now)));
+      await tx
+        .update(oauthTokens)
+        .set({ revokedAt: now })
+        .where(and(eq(oauthTokens.userId, userId), isNull(oauthTokens.revokedAt)));
+      return Number(active?.connections ?? 0);
+    });
+  }
+
+  private activeRefresh(now: Date) {
+    return and(eq(oauthTokens.kind, "refresh"), isNull(oauthTokens.revokedAt), gt(oauthTokens.expiresAt, now));
   }
 }

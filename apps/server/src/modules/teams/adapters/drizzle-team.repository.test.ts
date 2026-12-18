@@ -93,12 +93,15 @@ describe.skipIf(!url)("DrizzleTeamRepository et visibilité des artefacts (Postg
       compat,
       version: version(),
     });
-    const ids = async (viewer: { id: string; isAdmin: boolean; teamIds: string[] }) =>
-      (await artifacts.search({ viewer, limit: 10 })).map((a) => a.id).sort();
+    const ids = async (viewer: { id: string; isAdmin: boolean; teamIds: string[] }, seesTeamless = true) =>
+      (await artifacts.search({ viewer: { ...viewer, seesTeamless }, limit: 10 })).map((a) => a.id).sort();
     expect(await ids({ id: outsider, isAdmin: false, teamIds: [] })).toEqual(["pub001"]);
     expect(await ids({ id: member, isAdmin: false, teamIds: [teamId] })).toEqual(["pub001", "rh0001"]);
     expect(await ids({ id: author, isAdmin: false, teamIds: [] })).toEqual(["pub001", "rh0001"]);
     expect(await ids({ id: outsider, isAdmin: true, teamIds: [] })).toEqual(["pub001", "rh0001"]);
+    // Un lecteur ne voit pas les artefacts sans team (internes), seulement ceux de ses teams.
+    expect(await ids({ id: outsider, isAdmin: false, teamIds: [] }, false)).toEqual([]);
+    expect(await ids({ id: member, isAdmin: false, teamIds: [teamId] }, false)).toEqual(["rh0001"]);
 
     const updated = await artifacts.updateMetadata("rh0001", { teamId: null });
     expect(updated.team).toBeNull();

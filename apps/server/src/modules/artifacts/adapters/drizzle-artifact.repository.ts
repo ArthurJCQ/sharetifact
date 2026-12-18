@@ -99,12 +99,16 @@ export class DrizzleArtifactRepository implements ArtifactRepository {
   async search(params: ArtifactSearch) {
     const conditions: SQL[] = [];
     if (!params.viewer.isAdmin) {
-      const { teamIds } = params.viewer;
-      const teamVisible = teamIds.length
-        ? or(isNull(artifacts.teamId), inArray(artifacts.teamId, teamIds))!
-        : isNull(artifacts.teamId);
+      const { teamIds, seesTeamless } = params.viewer;
+      const teamVisible = [
+        ...(seesTeamless ? [isNull(artifacts.teamId)] : []),
+        ...(teamIds.length ? [inArray(artifacts.teamId, teamIds)] : []),
+      ];
       conditions.push(
-        or(and(eq(artifacts.status, "published"), teamVisible), eq(artifacts.authorId, params.viewer.id))!,
+        or(
+          ...(teamVisible.length ? [and(eq(artifacts.status, "published"), or(...teamVisible))] : []),
+          eq(artifacts.authorId, params.viewer.id),
+        )!,
       );
     }
     if (!params.includeArchived) conditions.push(ne(artifacts.status, "archived"));

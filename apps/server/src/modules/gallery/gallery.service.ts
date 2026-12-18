@@ -1,4 +1,5 @@
 import { GALLERY_PAGE_SIZE, type GalleryFacetsDto, type GalleryPageDto, type GalleryQuery } from "@sharetifact/shared";
+import { canPublish } from "../artifacts/artifacts.service.js";
 import type { TeamRepository } from "../teams/teams.js";
 import type { User } from "../users/user.js";
 import type { GalleryCriteria, GalleryRepository, GalleryViewer } from "./gallery.js";
@@ -39,6 +40,11 @@ export class GalleryService {
 
   private async viewer(user: User): Promise<GalleryViewer> {
     const isAdmin = user.role === "admin";
-    return { id: user.id, isAdmin, teamIds: isAdmin ? [] : await this.teams.teamIdsOf(user.id) };
+    return {
+      id: user.id,
+      isAdmin,
+      seesTeamless: canPublish(user),
+      teamIds: isAdmin ? [] : await this.teams.teamIdsOf(user.id),
+    };
   }
 }

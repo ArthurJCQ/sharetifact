@@ -20,6 +20,7 @@ async function setup() {
   const author = await loginAs(ctx, "auteur@example.org", "publisher");
   const member = await loginAs(ctx, "membre@example.org");
   const outsider = await loginAs(ctx, "autre@example.org");
+  const colleague = await loginAs(ctx, "collegue@example.org", "publisher");
   const team = (await request(ctx.app).post("/api/admin/teams").set("Cookie", admin).send({ name: "Équipe RH" })).body
     .team as { id: string; slug: string };
   const memberId = (await ctx.users.findByEmail("membre@example.org"))!.id;
@@ -28,7 +29,7 @@ async function setup() {
     .set("Cookie", admin)
     .send({ teams: [team.id] })
     .expect(200);
-  return { ctx, admin, author, member, outsider, team, memberId };
+  return { ctx, admin, author, member, outsider, colleague, team, memberId };
 }
 
 const publish = (ctx: Ctx, cookie: string, body: Record<string, unknown> = {}) =>
@@ -82,15 +83,24 @@ describe("Teams : administration", () => {
 });
 
 describe("Teams : visibilité des artefacts", () => {
-  it("est publique sans team, et réservée aux membres avec une team", async () => {
-    const { ctx, author, member, outsider, admin } = await setup();
-    const open = (await publish(ctx, author).expect(201)).body.artifact;
-    expect(open.team).toBeNull();
+  it("est interne sans team (Auteurs et admins), et réservée aux membres avec une team", async () => {
+    const { ctx, author, member, outsider, colleague, admin } = await setup();
+    const internal = (await publish(ctx, author).expect(201)).body.artifact;
+    expect(internal.team).toBeNull();
     const restricted = (await publish(ctx, author, { team: "Équipe RH" }).expect(201)).body.artifact;
     expect(restricted.team).toEqual({ slug: "equipe-rh", name: "Équipe RH" });
 
-    await request(ctx.app).get(`/api/artifacts/${open.id}`).set("Cookie", outsider).expect(200);
+    for (const cookie of [colleague, admin]) {
+      await request(ctx.app).get(`/api/artifacts/${internal.id}`).set("Cookie", cookie).expect(200);
+    }
+    for (const cookie of [outsider, member]) {
+      await request(ctx.app).get(`/api/artifacts/${internal.id}`).set("Cookie", cookie).expect(404);
+      await request(ctx.app).get(`/api/artifacts/${internal.id}/render`).set("Cookie", cookie).expect(404);
+      const listed = await request(ctx.app).get("/api/artifacts").set("Cookie", cookie).expect(200);
+      expect(listed.body.items.map((a: { id: string }) => a.id)).not.toContain(internal.id);
+    }
     await request(ctx.app).get(`/api/artifacts/${restricted.id}`).set("Cookie", outsider).expect(404);
+    await request(ctx.app).get(`/api/artifacts/${restricted.id}`).set("Cookie", colleague).expect(404);
     await request(ctx.app).get(`/api/artifacts/${restricted.id}/render`).set("Cookie", outsider).expect(404);
     for (const cookie of [member, author, admin]) {
       await request(ctx.app).get(`/api/artifacts/${restricted.id}`).set("Cookie", cookie).expect(200);
@@ -103,8 +113,8 @@ describe("Teams : visibilité des artefacts", () => {
     expect(res.body.error.message).toMatch(/Team inconnue : « finance »\. Teams : equipe-rh/);
   });
 
-  it("laisse l'admin passer un artefact d'une team à « Tout le monde » et inversement", async () => {
-    const { ctx, author, admin, outsider } = await setup();
+  it("laisse l'admin passer un artefact d'une team à « interne » et inversement", async () => {
+    const { ctx, author, admin, colleague } = await setup();
     const id = (await publish(ctx, author).expect(201)).body.artifact.id;
     const toTeam = await request(ctx.app)
       .patch(`/api/artifacts/${id}`)
@@ -112,9 +122,9 @@ describe("Teams : visibilité des artefacts", () => {
       .send({ team: "equipe-rh" })
       .expect(200);
     expect(toTeam.body).toMatchObject({ versionCreated: false, artifact: { team: { slug: "equipe-rh" } } });
-    await request(ctx.app).get(`/api/artifacts/${id}`).set("Cookie", outsider).expect(404);
+    await request(ctx.app).get(`/api/artifacts/${id}`).set("Cookie", colleague).expect(404);
     await request(ctx.app).patch(`/api/artifacts/${id}`).set("Cookie", admin).send({ team: null }).expect(200);
-    await request(ctx.app).get(`/api/artifacts/${id}`).set("Cookie", outsider).expect(200);
+    await request(ctx.app).get(`/api/artifacts/${id}`).set("Cookie", colleague).expect(200);
     expect(ctx.audit.events.map((e) => e.action)).toContain("artifact.metadata_updated");
   });
 });

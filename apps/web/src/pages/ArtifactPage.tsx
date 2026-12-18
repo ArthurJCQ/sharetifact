@@ -186,7 +186,7 @@ export function ArtifactPage() {
               label="Visible par"
               className="visibility-select"
               options={[
-                { value: EVERYONE, label: "Tout le monde" },
+                { value: EVERYONE, label: "Interne (Auteurs et admins)" },
                 ...teams.map((t) => ({ value: t.slug, label: `Team ${t.name}` })),
               ]}
               value={artifact.team?.slug ?? EVERYONE}
@@ -198,16 +198,21 @@ export function ArtifactPage() {
                   () => api.update(artifact.id, { team }),
                   team
                     ? `Artefact réservé à la team ${teams.find((t) => t.slug === team)?.name ?? team}`
-                    : "Artefact visible par tout le monde",
+                    : "Artefact interne : visible par les Auteurs et les admins",
                 );
               }}
             />
           ) : (
-            artifact.team && (
-              <p className="viewer__visibility">
-                <LockIcon /> Visible par la team <strong>{artifact.team.name}</strong>
-              </p>
-            )
+            <p className="viewer__visibility">
+              <LockIcon />{" "}
+              {artifact.team ? (
+                <>
+                  Visible par la team <strong>{artifact.team.name}</strong>
+                </>
+              ) : (
+                "Interne : visible par les Auteurs et les admins"
+              )}
+            </p>
           )}
         </div>
 

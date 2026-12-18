@@ -291,9 +291,9 @@ export function PublishPage() {
           {teams.length > 0 && (
             <Dropdown
               label="Visible par"
-              helpText="Une team limite l'artefact à ses membres. Par défaut, tout le monde le voit."
+              helpText="Une team (un client, par exemple) ouvre l'artefact à ses membres. Sans team, il reste interne : visible par les Auteurs et les admins seulement."
               options={[
-                { value: EVERYONE, label: "Tout le monde" },
+                { value: EVERYONE, label: "Interne (Auteurs et admins)" },
                 ...teams.map((t) => ({ value: t.slug, label: `Team ${t.name}` })),
               ]}
               value={team || EVERYONE}

@@ -9,7 +9,7 @@ export interface MemoryGalleryEntry extends ArtifactCardDto {
 }
 
 const visibleTo = (e: MemoryGalleryEntry, v: GalleryViewer) =>
-  v.isAdmin || e.authorId === v.id || !e.teamId || v.teamIds.includes(e.teamId);
+  v.isAdmin || e.authorId === v.id || (e.teamId ? v.teamIds.includes(e.teamId) : v.seesTeamless);
 
 /** Implémentation en mémoire, pour les tests HTTP. La sémantique SQL est testée sur Postgres. */
 export class MemoryGalleryRepository implements GalleryRepository {

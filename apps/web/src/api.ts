@@ -61,6 +61,8 @@ export const api = {
   logout: () => request<void>("/api/auth/logout", { method: "POST" }),
   categories: () => request<{ categories: CategoryDto[] }>("/api/categories").then((r) => r.categories),
   adminUsers: () => request<{ users: UserDto[] }>("/api/admin/users").then((r) => r.users),
+  revokeMcpConnections: (id: string) =>
+    request<{ revoked: number }>(`/api/admin/users/${id}/mcp-connections`, { method: "DELETE" }).then((r) => r.revoked),
   setRole: (id: string, role: Role) =>
     request<{ user: UserDto }>(`/api/admin/users/${id}/role`, json("PATCH", { role })).then((r) => r.user),
   setUserTeams: (id: string, teamIds: string[]) =>
