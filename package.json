@@ -1,6 +1,7 @@
 {
   "name": "sharetifact",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "workspaces": [
     "packages/*",

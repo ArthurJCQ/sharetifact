@@ -22,7 +22,7 @@ curl -o .env https://raw.githubusercontent.com/ArthurJCQ/sharetifact/main/.env.e
 docker compose -f docker-compose.prod.yml up -d
 ```
 
-The application listens on port 8080: put an HTTPS reverse proxy in front of it (Caddy, Traefik, nginx). Migrations run on every start. The image is published to `ghcr.io/arthurjcq/sharetifact`; CI updates it on every push to `main`.
+The application listens on port 8080, published on `127.0.0.1` only: put an HTTPS reverse proxy in front of it on the same machine (Caddy, Traefik, nginx). If your proxy runs in another Docker network, attach it to this compose network instead of opening the port. Migrations run on every start. The image is published to `ghcr.io/arthurjcq/sharetifact`; CI updates it on every push to `main`.
 
 ### Configuration (`.env`)
 
@@ -56,3 +56,7 @@ npm run dev                                   # interface on http://localhost:51
 ```
 
 Without `SMTP_URL`, the sign-in link is printed in the server logs. Coding guidelines and architecture are in [AGENTS.md](AGENTS.md).
+
+## License
+
+[MIT](LICENSE)
