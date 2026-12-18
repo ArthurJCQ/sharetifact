@@ -338,7 +338,7 @@ export function GalleryPage() {
                 }
               >
                 {canPublish
-                  ? "Publiez depuis une conversation Claude avec le connecteur Sharetifact, ou depuis cette page."
+                  ? "Publiez depuis votre assistant IA avec le connecteur MCP Sharetifact, ou depuis cette page."
                   : "Revenez bientôt : les premiers artefacts arrivent."}
               </EmptyState>
             ))}

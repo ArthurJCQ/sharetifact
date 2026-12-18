@@ -14,11 +14,11 @@ import type { ArtifactsService } from "../artifacts/artifacts.service.js";
 import { MAX_CHUNK_BYTES, RECOMMENDED_CHUNK_BYTES, type UploadsService } from "../uploads/uploads.service.js";
 import type { User } from "../users/user.js";
 
-const INSTRUCTIONS = `Sharetifact est la galerie d'artefacts Claude de votre organisation.
+const INSTRUCTIONS = `Sharetifact est la galerie d'artefacts (pages, outils, schémas, documents générés par IA) de votre organisation.
 Publiez un artefact avec publish_artifact (type html, react, markdown, svg ou mermaid), puis donnez l'URL renvoyée à l'utilisateur.
 Pour modifier un artefact, préférez update_artifact avec edits[] (remplacements exacts) plutôt que de renvoyer tout le contenu.
 Gros contenus (plus de ~40 Ko, ou plusieurs centaines de lignes) : ne les passez pas en un seul appel.
-- Avec un terminal (Claude Code, Cowork) : create_upload_url, puis envoyez le fichier tel quel avec curl -T, puis publish_artifact ou update_artifact avec upload_id. C'est le plus fiable : rien n'est recopié.
+- Si vous avez un terminal : create_upload_url, puis envoyez le fichier tel quel avec curl -T, puis publish_artifact ou update_artifact avec upload_id. C'est le plus fiable : rien n'est recopié.
 - Sinon : start_upload, puis append_chunk pour chaque morceau d'environ ${RECOMMENDED_CHUNK_BYTES / 1024} Ko (part = 1, 2, 3…, coupés n'importe où, recopiés à l'identique, sans rien ajouter entre les morceaux), puis finish_upload avec le nombre de morceaux, puis publish_artifact ou update_artifact avec upload_id.
 Un envoi terminé reste utilisable une heure : si la compilation échoue, corrigez par update_artifact avec edits[] ou refaites un envoi.
 Appelez list_taxonomy avant de choisir une catégorie ou des tags, pour réutiliser les noms existants.
@@ -350,7 +350,7 @@ Donnez sha256 (empreinte du contenu complet) si vous pouvez la calculer, sinon l
     "create_upload_url",
     {
       title: "Obtenir une URL d'envoi",
-      description: `Pour les clients qui ont un terminal (Claude Code, Cowork) : renvoie une URL signée, valable 15 minutes et utilisable une fois, où envoyer le fichier tel quel, sans le recopier dans un appel d'outil :
+      description: `Pour les clients qui ont un terminal : renvoie une URL signée, valable 15 minutes et utilisable une fois, où envoyer le fichier tel quel, sans le recopier dans un appel d'outil :
   curl -fsS -T page.html "<url>"
 (en option, -H "X-Content-SHA256: <empreinte>" pour faire vérifier l'empreinte). La réponse de curl donne la taille et l'empreinte reçues. Ensuite, publish_artifact ou update_artifact avec upload_id. Sans terminal, utilisez start_upload.`,
       inputSchema: {},

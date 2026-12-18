@@ -1,5 +1,5 @@
 /**
- * Équivalents légers des composants shadcn/ui disponibles dans les artefacts Claude
+ * Équivalents légers des composants shadcn/ui courants dans les artefacts générés par IA
  * (`import { Card } from "@/components/ui/card"`). Ils reprennent les noms, les props
  * courantes et les classes Tailwind de shadcn, sans dépendre de Radix.
  * Chaque entrée est une source JSX compilée avec l'artefact.

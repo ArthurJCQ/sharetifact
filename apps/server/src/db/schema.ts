@@ -115,7 +115,7 @@ export const artifacts = pgTable(
     currentVersionId: uuid("current_version_id").references((): AnyPgColumn => artifactVersions.id, {
       onDelete: "set null",
     }),
-    /** Résultat de l'analyse de compatibilité hors Claude. */
+    /** Résultat de l'analyse de compatibilité hors de l'assistant d'origine. */
     compat: jsonb("compat").$type<Record<string, unknown>>().notNull().default({}),
     ...timestamps,
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),

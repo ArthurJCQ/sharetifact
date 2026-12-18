@@ -21,7 +21,7 @@ async function loginAs(ctx: Ctx, email: string, role?: Role): Promise<string> {
 function register(ctx: Ctx, redirectUris = [CALLBACK]) {
   return request(ctx.app)
     .post("/register")
-    .send({ client_name: "Claude", redirect_uris: redirectUris, token_endpoint_auth_method: "none" });
+    .send({ client_name: "Assistant", redirect_uris: redirectUris, token_endpoint_auth_method: "none" });
 }
 
 /** Déroule /authorize puis l'écran de consentement ; renvoie l'URL de retour vers le client. */
@@ -312,7 +312,7 @@ describe("Connecteur MCP : outils", () => {
     expect(taxonomy.tags).toEqual([{ slug: "organisation", name: "Organisation", count: 1 }]);
   });
 
-  it("renvoie l'erreur de compilation à Claude sans rien publier", async () => {
+  it("renvoie l'erreur de compilation au client sans rien publier", async () => {
     const ctx = testContext();
     const { tokens } = await connect(ctx);
     const res = await callTool(ctx, tokens.access_token, "publish_artifact", {

@@ -1,4 +1,4 @@
-# Sharetifact : consignes pour Claude
+# Sharetifact : consignes pour les agents de code
 
 - Répondre en français.
 - Respecter l'architecture décrite dans README.md : ports dans `modules/<x>/<x>.ts`, logique dans les services, SQL uniquement dans `adapters/`, assemblage uniquement dans `container.ts`.

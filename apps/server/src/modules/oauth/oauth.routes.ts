@@ -146,6 +146,6 @@ function consentPage({ client, request }: PendingConsent, req: Request): string 
 function expiredPage(): string {
   return layout(
     "Demande expirée",
-    `<h1>Cette demande d'autorisation a expiré</h1><p>Elle a déjà été traitée ou a dépassé 10 minutes. Relancez la connexion depuis Claude.</p>`,
+    `<h1>Cette demande d'autorisation a expiré</h1><p>Elle a déjà été traitée ou a dépassé 10 minutes. Relancez la connexion depuis votre assistant.</p>`,
   );
 }

@@ -95,12 +95,12 @@ describe("DefaultArtifactBuilder", () => {
     expect(mermaid.html).toContain('<pre class="mermaid">graph TD; A--&gt;B</pre>');
   });
 
-  it("détecte les dépendances à Claude et les ressources externes", async () => {
+  it("détecte les dépendances à l'assistant d'origine et les ressources externes", async () => {
     const { compat } = await builder.build(
       "html",
       `<script src="https://cdn.jsdelivr.net/npm/x"></script><script src="https://evil.example/x.js"></script><script>window.claude.complete("x")</script>`,
     );
-    expect(compat.dependsOnClaude).toBe(true);
+    expect(compat.dependsOnHostApi).toBe(true);
     expect(compat.dependsOnConnector).toBe(false);
     expect(compat.externalHosts).toEqual(["evil.example"]);
     expect(compat.warnings).toHaveLength(2);

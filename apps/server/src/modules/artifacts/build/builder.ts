@@ -13,7 +13,7 @@ const looksLikeReact = (s: string) => /^\s*import\s.+from\s+["']react["']/m.test
 const looksLikeHtmlDocument = (s: string) => /^\s*(<!doctype html|<html[\s>])/i.test(s);
 const SVG_START = /^\s*(<\?xml[^>]*>\s*)?(<!--[\s\S]*?-->\s*)*(<!doctype svg[^>]*>\s*)?<svg[\s>]/i;
 
-/** Compilation de tous les types d'artefacts Claude en page HTML autonome (PLAN 6bis). */
+/** Compilation de tous les types d'artefacts en page HTML autonome. */
 export class DefaultArtifactBuilder implements ArtifactBuilder {
   analyze(_type: ArtifactType, source: string): CompatReport {
     return analyzeCompat(source);

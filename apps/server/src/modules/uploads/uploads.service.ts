@@ -19,7 +19,7 @@ const sha256 = (s: string) => createHash("sha256").update(s, "utf8").digest("hex
 const bytes = (s: string) => Buffer.byteLength(s, "utf8");
 const uploadError = (message: string, details?: string[]) => unprocessable("upload_error", message, details);
 
-/** Début et fin du contenu, pour que Claude vérifie qu'aucun morceau n'a été tronqué ou décalé. */
+/** Début et fin du contenu, pour que l'assistant vérifie qu'aucun morceau n'a été tronqué ou décalé. */
 function preview(content: string) {
   const flat = (s: string) => s.replace(/\n/g, "⏎");
   return { head: flat(content.slice(0, 80)), tail: flat(content.slice(-80)) };
@@ -35,7 +35,7 @@ export interface UploadSummary {
 }
 
 /**
- * Envoi d'un gros contenu en plusieurs fois (PLAN 7.3), pour ne pas tout recopier dans un seul appel d'outil.
+ * Envoi d'un gros contenu en plusieurs fois, pour ne pas tout recopier dans un seul appel d'outil.
  * Deux voies, qui aboutissent au même envoi scellé, réutilisable par publish_artifact et update_artifact :
  * des morceaux successifs (start / append / finish), ou un PUT unique sur une URL signée (curl).
  */

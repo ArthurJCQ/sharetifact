@@ -5,7 +5,7 @@ Sharetifact tient dans une seule image Docker (API Express + front React servi e
 - **PostgreSQL** 15 ou plus ;
 - **un bucket Google Cloud Storage** pour les contenus des artefacts (obligatoire en production ; en local, le disque suffit) ;
 - **une clé API [Brevo](https://www.brevo.com/)** pour envoyer les liens de connexion (obligatoire en production) ;
-- **une URL publique en HTTPS** : elle sert aux liens magiques, aux liens de partage et au connecteur MCP de Claude.
+- **une URL publique en HTTPS** : elle sert aux liens magiques, aux liens de partage et au connecteur MCP.
 
 ## Image
 
@@ -32,7 +32,7 @@ La même image sert au serveur (`node apps/server/dist/main.js`, commande par d�
 | `GCS_UNIVERSE_DOMAIN`       | non         | domaine d'univers Google Cloud, pour un cloud souverain ou dédié                              |
 | `ALLOWED_EMAIL_DOMAINS`     | migration   | domaines autorisés à se connecter, ajoutés à chaque migration (ex. `example.com,example.org`) |
 | `ADMIN_EMAILS`              | non         | emails promus admin à leur connexion                                                          |
-| `OAUTH_EXTRA_REDIRECT_URIS` | non         | redirections OAuth acceptées en plus de claude.ai, claude.com et des boucles locales          |
+| `OAUTH_EXTRA_REDIRECT_URIS` | non         | redirections OAuth de clients MCP en plus des assistants web courants et des boucles locales  |
 
 L'accès au bucket passe par les identifiants Google par défaut (ADC) : compte de service attaché sur Google Cloud, ou `GOOGLE_APPLICATION_CREDENTIALS` ailleurs.
 
@@ -63,6 +63,6 @@ gcloud run deploy sharetifact --image "$IMAGE" --region "$REGION" --allow-unauth
 
 Le compte de service du service et du job doit pouvoir lire et écrire dans le bucket (`roles/storage.objectAdmin` sur le bucket) et joindre la base.
 
-## Connecteur Claude
+## Connecteur MCP
 
-Une fois en ligne, ajoutez un connecteur personnalisé dans Claude avec l'URL `https://<votre-domaine>/mcp`. La connexion passe par OAuth : seuls les comptes `publisher` et `admin` peuvent l'autoriser.
+Une fois en ligne, ajoutez un connecteur MCP distant dans votre assistant avec l'URL `https://<votre-domaine>/mcp`. Si votre client refuse l'enregistrement OAuth (« redirect_uri non autorisée »), ajoutez son URL de redirection à `OAUTH_EXTRA_REDIRECT_URIS`. La connexion passe par OAuth : seuls les comptes `publisher` et `admin` peuvent l'autoriser.

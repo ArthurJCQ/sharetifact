@@ -7,7 +7,7 @@ import { htmlPage } from "./templates.js";
 import { LIB_UTILS, SHADCN_CSS_VARIABLES, SHADCN_THEME, UI_COMPONENTS } from "./ui-components.js";
 
 /**
- * Bibliothèques utilisables dans un artefact React, alignées sur celles des artefacts Claude.
+ * Bibliothèques utilisables dans un artefact React, alignées sur celles qu'utilisent couramment les assistants IA.
  * Un import hors de cette liste fait échouer la compilation avec un message clair.
  */
 export const REACT_ALLOWED_PACKAGES = [

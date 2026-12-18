@@ -39,7 +39,7 @@ const STATUS: Record<ArtifactStatus, { label: string; badge: BadgeStatus }> = {
 };
 
 const ORIGIN_LABELS: Partial<Record<ArtifactVersionDto["origin"], string>> = {
-  mcp: "depuis Claude",
+  mcp: "depuis un assistant",
   restore: "restauration",
 };
 
@@ -104,7 +104,7 @@ export function ArtifactPage() {
   const isOldVersion = shown !== artifact.currentVersion;
   const renderUrl = api.renderUrl(artifact.id, shown);
   const { compat } = artifact;
-  const compatIssues = compat.dependsOnClaude || compat.dependsOnConnector || compat.warnings.length > 0;
+  const compatIssues = compat.dependsOnHostApi || compat.dependsOnConnector || compat.warnings.length > 0;
 
   async function copyLink() {
     try {
@@ -222,10 +222,12 @@ export function ArtifactPage() {
       {compatIssues && (
         <InformationBanner status="alert" title="Cet artefact peut ne pas fonctionner entièrement ici">
           <ul className="plain-list">
-            {compat.dependsOnClaude && (
-              <li>Il utilise des fonctions propres à Claude, indisponibles hors de Claude.</li>
+            {compat.dependsOnHostApi && (
+              <li>Il utilise des fonctions de l'assistant qui l'a produit, indisponibles ici.</li>
             )}
-            {compat.dependsOnConnector && <li>Il appelle un connecteur Claude, indisponible hors de Claude.</li>}
+            {compat.dependsOnConnector && (
+              <li>Il appelle un connecteur de l'assistant ou une API de modèle, indisponible ici.</li>
+            )}
             {compat.warnings.map((w) => (
               <li key={w}>{w}</li>
             ))}

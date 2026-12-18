@@ -20,7 +20,7 @@ const versionAuthor = alias(users, "version_author");
 const artifactAuthor = alias(users, "artifact_author");
 
 const EMPTY_COMPAT: CompatReport = {
-  dependsOnClaude: false,
+  dependsOnHostApi: false,
   dependsOnConnector: false,
   externalHosts: [],
   warnings: [],

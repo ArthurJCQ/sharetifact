@@ -5,7 +5,7 @@ import { createMcpServer } from "./modules/mcp/mcp.server.js";
 import { resolveStdioUser } from "./modules/mcp/stdio-user.js";
 
 /**
- * Connecteur MCP en stdio, pour un usage local (Claude Code, Claude Desktop).
+ * Connecteur MCP en stdio, pour un usage local (assistants de code ou de bureau).
  * Pas d'OAuth : les outils agissent au nom de MCP_STDIO_USER_EMAIL.
  * stdout est réservé au protocole MCP, les logs partent sur stderr.
  */

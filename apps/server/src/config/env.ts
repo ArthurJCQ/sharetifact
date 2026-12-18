@@ -40,7 +40,7 @@ const envSchema = z
       .string()
       .optional()
       .transform((v) => v || undefined),
-    /** Redirections OAuth acceptées en plus de claude.ai, claude.com et des boucles locales. */
+    /** Redirections OAuth acceptées en plus de celles des assistants courants (DEFAULT_REDIRECT_URIS) et des boucles locales. */
     OAUTH_EXTRA_REDIRECT_URIS: csv,
     /** Mode MCP stdio (local) : compte au nom duquel les outils publient. */
     MCP_STDIO_USER_EMAIL: z

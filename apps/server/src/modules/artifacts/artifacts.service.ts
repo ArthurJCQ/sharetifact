@@ -62,7 +62,7 @@ const canSee = (user: User, artifact: Artifact) =>
 const sha256 = (s: string) => createHash("sha256").update(s, "utf8").digest("hex");
 
 /**
- * Publication et versions des artefacts (PLAN 4 et 6bis).
+ * Publication et versions des artefacts.
  * Règles : une version n'est jamais modifiée ; un contenu identique à la version courante ne crée pas de version ;
  * restaurer crée une nouvelle version ; une compilation qui échoue ne publie rien.
  */

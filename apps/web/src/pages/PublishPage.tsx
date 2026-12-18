@@ -170,7 +170,7 @@ export function PublishPage() {
         <p className="page-head__subtitle">
           {editing
             ? "Changez ses informations, ou déposez un nouveau contenu pour créer une nouvelle version."
-            : "Le plus simple : demandez à Claude de le publier avec le connecteur Sharetifact. Sinon, déposez-le ici."}
+            : "Le plus simple : demandez à votre assistant IA de le publier avec le connecteur MCP Sharetifact. Sinon, déposez-le ici."}
         </p>
       </header>
 

@@ -15,10 +15,10 @@ export type VersionOrigin = (typeof VERSION_ORIGINS)[number];
 export const BUILD_STATUSES = ["pending", "ok", "failed"] as const;
 export type BuildStatus = (typeof BUILD_STATUSES)[number];
 
-/** Résultat de l'analyse de compatibilité hors Claude (PLAN 6.4). */
+/** Résultat de l'analyse de compatibilité hors de l'assistant qui a produit l'artefact. */
 export interface CompatReport {
-  /** Utilise window.claude, sendPrompt, window.storage… : ne marchera pas hors de Claude. */
-  dependsOnClaude: boolean;
+  /** Utilise des API fournies par l'assistant (window.claude, sendPrompt, window.storage…) : ne marchera pas ici. */
+  dependsOnHostApi: boolean;
   /** Appelle un connecteur ou un outil MCP. */
   dependsOnConnector: boolean;
   /** Hôtes externes chargés qui ne sont pas dans la liste blanche de rendu. */

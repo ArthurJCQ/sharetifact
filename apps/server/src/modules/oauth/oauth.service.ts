@@ -28,10 +28,15 @@ export const REFRESH_TOKEN_TTL_DAYS = 30;
 export const AUTHORIZATION_REQUEST_TTL_MINUTES = 10;
 export const SCOPES_SUPPORTED = ["mcp", "offline_access"];
 
-/** Redirections acceptées à l'enregistrement d'un client, en plus des boucles locales (Claude Code). */
+/**
+ * Redirections acceptées à l'enregistrement d'un client, en plus des boucles locales (clients en ligne
+ * de commande ou de bureau) : celles des assistants web courants. D'autres clients MCP s'ajoutent
+ * avec OAUTH_EXTRA_REDIRECT_URIS.
+ */
 export const DEFAULT_REDIRECT_URIS = [
   "https://claude.ai/api/mcp/auth_callback",
   "https://claude.com/api/mcp/auth_callback",
+  "https://chatgpt.com/connector_platform_oauth_redirect",
 ];
 
 export interface OAuthServiceDeps {
@@ -64,7 +69,7 @@ function isLoopback(uri: string): boolean {
 }
 
 /**
- * Serveur d'autorisation OAuth 2.1 du connecteur MCP (PLAN 8), branché sur le routeur du SDK MCP.
+ * Serveur d'autorisation OAuth 2.1 du connecteur MCP, branché sur le routeur du SDK MCP.
  * Le consentement réutilise la session magic link ; seuls les Auteurs (publisher) et admins peuvent l'accorder.
  */
 export class OAuthService implements OAuthServerProvider {
