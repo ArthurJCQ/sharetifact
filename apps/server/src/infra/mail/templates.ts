@@ -6,15 +6,15 @@ const escapeHtml = (s: string) =>
  * les variables CSS et les polices web.
  */
 const THEME = {
-  brand: "#4f46e5",
-  brandSoft: "#eef2ff",
-  accent: "#0ea5e9",
+  brand: "#d33857",
+  brandSoft: "#fdf0f3",
+  accent: "#001733",
   pageBg: "#f5f6f8",
   surface: "#ffffff",
   line: "#e5e7eb",
-  text: "#374151",
-  textSoft: "#6b7280",
-  title: "#111827",
+  text: "#2b3a52",
+  textSoft: "#5d6b80",
+  title: "#001733",
   font: "'Inter', 'Segoe UI', Arial, Helvetica, sans-serif",
 };
 

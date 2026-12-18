@@ -1,27 +1,30 @@
 /*
  * Tokens et styles des composants du kit (ui/index.tsx), dans @layer ui.
+ * Thème Eleven Labs : brand = rose #D33857 (actions), accent = bleu nuit #001733 (identité, titres).
  * Pour changer l'identité visuelle : modifier les couleurs --ui-color-brand-* et --ui-color-accent-*
  * (et le thème des emails, apps/server/src/infra/mail/templates.ts).
  */
 
 :root {
   /* Couleurs */
-  --ui-color-brand-50: #eef2ff;
-  --ui-color-brand-100: #e0e7ff;
-  --ui-color-brand-300: #a5b4fc;
-  --ui-color-brand-500: #6366f1;
-  --ui-color-brand-600: #4f46e5;
-  --ui-color-brand-700: #4338ca;
-  --ui-color-accent-50: #f0f9ff;
-  --ui-color-accent-300: #7dd3fc;
+  --ui-color-brand-50: #fdf0f3;
+  --ui-color-brand-100: #f9dbe2;
+  --ui-color-brand-300: #ec95a8;
+  --ui-color-brand-500: #dd5672;
+  --ui-color-brand-600: #d33857;
+  --ui-color-brand-700: #a8243f;
+  --ui-color-accent-50: #e6ebf3;
+  --ui-color-accent-300: #3b5b8a;
+  --ui-color-accent-700: #0a2a52;
+  --ui-color-accent-900: #001733;
   --ui-color-grey-50: #f9fafb;
   --ui-color-grey-100: #f3f4f6;
   --ui-color-grey-200: #e5e7eb;
   --ui-color-grey-300: #d1d5db;
-  --ui-color-grey-500: #6b7280;
-  --ui-color-grey-700: #374151;
-  --ui-color-grey-800: #1f2937;
-  --ui-color-grey-900: #111827;
+  --ui-color-grey-500: #5d6b80;
+  --ui-color-grey-700: #2b3a52;
+  --ui-color-grey-800: #0f2747;
+  --ui-color-grey-900: #001733;
   --ui-color-green-50: #ecfdf5;
   --ui-color-green-700: #047857;
   --ui-color-amber-50: #fffbeb;
@@ -67,8 +70,8 @@
   --ui-radius-l: 12px;
   --ui-radius-xl: 20px;
   --ui-radius-xxl: 999px;
-  --ui-shadow-md: 0 4px 12px rgb(17 24 39 / 0.08), 0 1px 3px rgb(17 24 39 / 0.06);
-  --ui-shadow-lg: 0 12px 32px rgb(17 24 39 / 0.14), 0 2px 6px rgb(17 24 39 / 0.06);
+  --ui-shadow-md: 0 4px 12px rgb(0 23 51 / 0.08), 0 1px 3px rgb(0 23 51 / 0.06);
+  --ui-shadow-lg: 0 12px 32px rgb(0 23 51 / 0.14), 0 2px 6px rgb(0 23 51 / 0.06);
   --ui-focus-width: 2px;
   --ui-focus-color: var(--ui-color-brand-600);
 }
@@ -779,7 +782,7 @@
   }
   .ui-side-panel::backdrop,
   .ui-modal::backdrop {
-    background: rgb(17 24 39 / 0.4);
+    background: rgb(0 23 51 / 0.4);
   }
   .ui-side-panel[open] {
     display: flex;

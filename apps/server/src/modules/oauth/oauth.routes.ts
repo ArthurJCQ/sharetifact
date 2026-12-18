@@ -99,14 +99,14 @@ function sendPage(res: Response, status: number, html: string, redirectUri?: str
 }
 
 const STYLE = `<style>
-  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #f5f6f8; color: #3c3c3c;
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #f5f6f8; color: #001733;
     font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
   main { background: #fff; max-width: 440px; margin: 24px; padding: 32px; border-radius: 20px; border: 1px solid #ececec; box-shadow: 0 8px 24px rgba(0,0,0,.08); }
   h1 { font-size: 1.3em; margin: 0 0 12px; }
   ul { padding-left: 20px; } code { background: #f1f3f5; padding: 1px 5px; border-radius: 4px; }
   .actions { display: flex; gap: 12px; margin-top: 24px; }
-  button { flex: 1; padding: 10px 16px; border-radius: 999px; border: 1px solid #4f46e5; background: #fff; color: #4f46e5; font-weight: 600; font: inherit; cursor: pointer; }
-  button.primary { background: #4f46e5; border-color: #4f46e5; color: #fff; }
+  button { flex: 1; padding: 10px 16px; border-radius: 999px; border: 1px solid #d33857; background: #fff; color: #d33857; font-weight: 600; font: inherit; cursor: pointer; }
+  button.primary { background: #d33857; border-color: #d33857; color: #fff; }
   .warning { background: #fff8e6; border: 1px solid #f0c36d; padding: 10px 12px; border-radius: 8px; }
   .muted { color: #616e7c; font-size: .9em; }
 </style>`;

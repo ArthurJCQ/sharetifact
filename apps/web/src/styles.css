@@ -35,7 +35,7 @@
 }
 
 :root {
-  --page-bg: #f5f6f8;
+  --page-bg: #f4f6f9;
   --surface: var(--ui-palette-background-white);
   --line: var(--ui-palette-line);
   --text: var(--ui-palette-text-default);
@@ -138,9 +138,8 @@ code {
   position: sticky;
   top: 0;
   z-index: 20;
-  background: color-mix(in srgb, var(--surface) 92%, transparent);
-  backdrop-filter: saturate(1.4) blur(12px);
-  border-bottom: 1px solid var(--line);
+  background: var(--ui-color-accent-900);
+  border-bottom: 3px solid var(--brand);
 }
 .topbar__inner {
   max-width: var(--content-max);
@@ -162,7 +161,7 @@ code {
   align-items: center;
   gap: 10px;
   text-decoration: none;
-  color: var(--ui-color-grey-900);
+  color: #fff;
 }
 .brand__mark svg {
   fill: var(--brand);
@@ -186,7 +185,7 @@ code {
   padding: 8px 14px;
   border-radius: var(--ui-radius-xxl);
   font: var(--ui-type-label-large);
-  color: var(--text-soft);
+  color: rgb(255 255 255 / 0.72);
   text-decoration: none;
 }
 .topnav__link svg {
@@ -194,15 +193,15 @@ code {
   height: 18px;
 }
 .topnav__link:hover {
-  background: var(--ui-palette-background-hover);
-  color: var(--text);
+  background: rgb(255 255 255 / 0.08);
+  color: #fff;
 }
 .topnav__link[aria-current="page"] {
-  background: var(--ui-color-brand-50);
-  color: var(--ui-color-brand-700);
+  background: rgb(211 56 87 / 0.22);
+  color: #fff;
 }
 .topnav__link:focus-visible {
-  outline: var(--ui-focus-width) solid var(--ui-focus-color);
+  outline: var(--ui-focus-width) solid #fff;
   outline-offset: 2px;
 }
 
@@ -309,8 +308,8 @@ code {
   padding: var(--ui-spacing-l) var(--ui-spacing-m);
   border-radius: var(--ui-radius-xl);
   background:
-    radial-gradient(circle at 100% 0%, var(--ui-color-brand-50) 0, transparent 45%),
-    radial-gradient(circle at 0% 120%, var(--ui-color-accent-50) 0, transparent 40%), var(--surface);
+    radial-gradient(circle at 100% 0%, var(--ui-color-brand-100) 0, transparent 45%),
+    radial-gradient(circle at 0% 120%, var(--ui-color-accent-50) 0, transparent 45%), var(--surface);
   border: 1px solid var(--line);
 }
 .hero__text {
@@ -450,19 +449,22 @@ code {
 }
 .artifact-card__thumb {
   --hue: 0;
+  /* Teinte de la catégorie ramenée dans la gamme du thème : du rose (brand) vers le bleu nuit (accent). */
+  --thumb-pink: hsl(calc(335 + var(--hue) / 12) 70% 90%);
+  --thumb-navy: hsl(calc(200 + var(--hue) / 12) 45% 84%);
   position: relative;
   display: grid;
   place-items: center;
   height: 132px;
   width: 100%;
   background:
-    radial-gradient(circle at 20% 20%, hsl(var(--hue) 80% 94%) 0, transparent 60%),
-    linear-gradient(135deg, hsl(var(--hue) 70% 90%), hsl(calc(var(--hue) + 35) 60% 80%));
+    radial-gradient(circle at 20% 20%, rgb(255 255 255 / 0.6) 0, transparent 60%),
+    linear-gradient(135deg, var(--thumb-pink), var(--thumb-navy));
 }
 .artifact-card__initials {
   font-family: var(--ui-font-family-brand);
   font-size: 2.75rem;
-  color: hsl(var(--hue) 45% 30% / 0.75);
+  color: rgb(0 23 51 / 0.7);
 }
 .artifact-card__type {
   position: absolute;
@@ -726,8 +728,8 @@ code {
   position: relative;
   overflow: hidden;
   background:
-    radial-gradient(circle at 15% 15%, var(--ui-color-brand-300) 0, transparent 45%),
-    radial-gradient(circle at 85% 80%, var(--ui-color-accent-300) 0, transparent 50%), var(--ui-color-brand-500);
+    radial-gradient(circle at 15% 15%, rgb(211 56 87 / 0.55) 0, transparent 45%),
+    radial-gradient(circle at 85% 80%, var(--ui-color-accent-300) 0, transparent 50%), var(--ui-color-accent-900);
 }
 .login__mosaic {
   position: absolute;
