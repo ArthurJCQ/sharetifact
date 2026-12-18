@@ -57,9 +57,8 @@ export interface AppDeps {
 export function createApp(deps: AppDeps): Express {
   const app = express();
   app.disable("x-powered-by");
-  app.set("trust proxy", 1); // Cloud Run est derrière un frontal Google
+  app.set("trust proxy", 1); // Derrière un seul reverse proxy HTTPS (Caddy, Traefik, nginx…)
 
-  // Pas de chemin finissant par « z » (/healthz) : Cloud Run les réserve.
   app.get("/health", (_req, res) => {
     res.json({ ok: true });
   });

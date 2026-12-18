@@ -67,6 +67,10 @@ const envSchema = z
       .transform((v) => v?.trim().toLowerCase() || undefined)
       .pipe(z.string().email().optional()),
   })
+  .refine((e) => e.NODE_ENV !== "production" || !/change-me/i.test(e.AUTH_SECRET), {
+    message: "AUTH_SECRET est encore la valeur d'exemple : générez-en une avec openssl rand -base64 48",
+    path: ["AUTH_SECRET"],
+  })
   .refine((e) => e.NODE_ENV !== "production" || e.SMTP_URL, {
     message: "SMTP_URL est obligatoire en production",
     path: ["SMTP_URL"],

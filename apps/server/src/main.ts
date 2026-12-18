@@ -8,7 +8,7 @@ const server = createApp(deps).listen(env.PORT, () => {
   logger.info({ port: env.PORT }, "Sharetifact démarré");
 });
 
-// Cloud Run envoie SIGTERM avant d'arrêter une instance.
+// docker stop (et les orchestrateurs) envoient SIGTERM avant d'arrêter le conteneur.
 for (const signal of ["SIGTERM", "SIGINT"] as const) {
   process.on(signal, () => {
     logger.info({ signal }, "Arrêt en cours");

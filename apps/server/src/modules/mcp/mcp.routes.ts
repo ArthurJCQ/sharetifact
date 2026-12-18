@@ -10,7 +10,7 @@ import { createMcpServer } from "./mcp.server.js";
 
 const jsonRpcError = (code: number, message: string) => ({ jsonrpc: "2.0", error: { code, message }, id: null });
 
-/** Point d'entrée MCP Streamable HTTP, sans état (compatible avec plusieurs instances Cloud Run). */
+/** Point d'entrée MCP Streamable HTTP, sans état (compatible avec plusieurs instances derrière un répartiteur). */
 export function mcpRoutes(deps: {
   artifacts: ArtifactsService;
   uploads: UploadsService;

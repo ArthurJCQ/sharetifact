@@ -2,7 +2,7 @@ import { Storage } from "@google-cloud/storage";
 import type { ContentStore } from "../../modules/artifacts/artifacts.js";
 
 /**
- * Bucket Google Cloud Storage. Authentification par le compte de service de Cloud Run (ADC).
+ * Bucket Google Cloud Storage. Authentification par les identifiants Google par défaut (ADC).
  * Les objets sont créés avec la précondition ifGenerationMatch=0 : un objet existant n'est jamais réécrit.
  */
 export class GcsContentStore implements ContentStore {
