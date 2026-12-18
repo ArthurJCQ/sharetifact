@@ -29,6 +29,8 @@ import { GalleryService } from "../modules/gallery/gallery.service.js";
 import { MemoryUploadRepository } from "../modules/uploads/adapters/memory-upload.repository.js";
 import { UploadsService } from "../modules/uploads/uploads.service.js";
 import { MemoryCategoryRepository } from "../modules/taxonomy/adapters/memory-category.repository.js";
+import { MemoryTeamRepository } from "../modules/teams/adapters/memory-team.repository.js";
+import { TeamsService } from "../modules/teams/teams.service.js";
 import { MemoryUserRepository } from "../modules/users/adapters/memory-user.repository.js";
 import { UsersService } from "../modules/users/users.service.js";
 import type { Clock } from "../shared/clock.js";
@@ -65,9 +67,25 @@ export function buildTestContext(opts: { adminEmails?: string[]; galleryEntries?
   const hasher = createTokenHasher("test-secret-test-secret-test-secret!");
   const categories = new MemoryCategoryRepository(CATEGORIES);
   const content = new MemoryContentStore();
-  const artifactRepository = new MemoryArtifactRepository(users, CATEGORIES, () => clock.now());
+  // Le dépôt des teams compte les artefacts du dépôt des artefacts, qui lit les teams : appel différé.
+  const teamRepository: MemoryTeamRepository = new MemoryTeamRepository((teamId): number =>
+    artifactRepository.countByTeam(teamId),
+  );
+  const artifactRepository: MemoryArtifactRepository = new MemoryArtifactRepository(
+    users,
+    CATEGORIES,
+    () => clock.now(),
+    teamRepository,
+  );
   const artifacts = new ArtifactsService(
-    { artifacts: artifactRepository, categories, content, builder: new DefaultArtifactBuilder(), audit },
+    {
+      artifacts: artifactRepository,
+      categories,
+      teams: teamRepository,
+      content,
+      builder: new DefaultArtifactBuilder(),
+      audit,
+    },
     { appBaseUrl: APP_BASE_URL },
   );
   const uploadRepository = new MemoryUploadRepository();
@@ -104,7 +122,8 @@ export function buildTestContext(opts: { adminEmails?: string[]; galleryEntries?
     logger,
     cookie: sessionCookieConfig(false),
     auth,
-    users: new UsersService(users, audit),
+    users: new UsersService(users, audit, teamRepository),
+    teams: new TeamsService({ teams: teamRepository, users, audit }),
     categories,
     artifacts,
     uploads,
@@ -112,7 +131,7 @@ export function buildTestContext(opts: { adminEmails?: string[]; galleryEntries?
     userRepository: users,
     appBaseUrl: APP_BASE_URL,
     disableOAuthRateLimit: true,
-    gallery: new GalleryService(gallery),
+    gallery: new GalleryService(gallery, teamRepository),
     readiness: async () => {},
     magicLinkLimiter: (_req, _res, next) => next(),
   });
@@ -128,6 +147,7 @@ export function buildTestContext(opts: { adminEmails?: string[]; galleryEntries?
     audit,
     artifacts,
     artifactRepository,
+    teamRepository,
     content,
     oauthTokens,
     gallery,

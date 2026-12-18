@@ -1,8 +1,8 @@
 import type { CompatReport } from "@sharetifact/shared";
-import { and, asc, count, desc, eq, exists, ilike, inArray, max, ne, or, type SQL, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, exists, ilike, inArray, isNull, max, ne, or, type SQL, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { Database } from "../../../db/client.js";
-import { artifacts, artifactTags, artifactVersions, categories, tags, users } from "../../../db/schema.js";
+import { artifacts, artifactTags, artifactVersions, categories, tags, teams, users } from "../../../db/schema.js";
 import type {
   Artifact,
   ArtifactRepository,
@@ -43,6 +43,7 @@ export class DrizzleArtifactRepository implements ArtifactRepository {
         title: input.title,
         description: input.description,
         categoryId: input.categoryId,
+        teamId: input.teamId,
         status: input.status,
         authorId: input.authorId,
         compat: input.compat as unknown as Record<string, unknown>,
@@ -98,7 +99,13 @@ export class DrizzleArtifactRepository implements ArtifactRepository {
   async search(params: ArtifactSearch) {
     const conditions: SQL[] = [];
     if (!params.viewer.isAdmin) {
-      conditions.push(or(eq(artifacts.status, "published"), eq(artifacts.authorId, params.viewer.id))!);
+      const { teamIds } = params.viewer;
+      const teamVisible = teamIds.length
+        ? or(isNull(artifacts.teamId), inArray(artifacts.teamId, teamIds))!
+        : isNull(artifacts.teamId);
+      conditions.push(
+        or(and(eq(artifacts.status, "published"), teamVisible), eq(artifacts.authorId, params.viewer.id))!,
+      );
     }
     if (!params.includeArchived) conditions.push(ne(artifacts.status, "archived"));
     if (params.authorId) conditions.push(eq(artifacts.authorId, params.authorId));
@@ -181,6 +188,7 @@ export class DrizzleArtifactRepository implements ArtifactRepository {
       .select({
         artifact: artifacts,
         category: { id: categories.id, slug: categories.slug, name: categories.name },
+        team: { id: teams.id, slug: teams.slug, name: teams.name },
         author: { id: artifactAuthor.id, email: artifactAuthor.email, name: artifactAuthor.name },
         version: artifactVersions,
         versionAuthor: { id: versionAuthor.id, email: versionAuthor.email, name: versionAuthor.name },
@@ -190,6 +198,7 @@ export class DrizzleArtifactRepository implements ArtifactRepository {
       .innerJoin(artifactVersions, eq(artifactVersions.id, artifacts.currentVersionId))
       .innerJoin(versionAuthor, eq(versionAuthor.id, artifactVersions.authorId))
       .leftJoin(categories, eq(categories.id, artifacts.categoryId))
+      .leftJoin(teams, eq(teams.id, artifacts.teamId))
       .where(where)
       .orderBy(desc(artifacts.updatedAt))
       .limit(limit);
@@ -207,12 +216,13 @@ export class DrizzleArtifactRepository implements ArtifactRepository {
       )
       .orderBy(asc(tags.slug));
 
-    return rows.map(({ artifact, category, author, version, versionAuthor: vAuthor }) => ({
+    return rows.map(({ artifact, category, team, author, version, versionAuthor: vAuthor }) => ({
       id: artifact.id,
       title: artifact.title,
       description: artifact.description,
       status: artifact.status,
       category: category?.id ? category : null,
+      team: team?.id ? team : null,
       tags: tagRows.filter((t) => t.artifactId === artifact.id).map(({ slug, name }) => ({ slug, name })),
       author,
       currentVersion: toVersion(version, vAuthor),

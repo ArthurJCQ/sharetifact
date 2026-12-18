@@ -14,6 +14,7 @@ function entry(id: string, patch: Partial<MemoryGalleryEntry> = {}): MemoryGalle
     type: "html",
     category: { slug: "produit", name: "Produit" },
     tags: [],
+    team: null,
     author: { email: "someone@example.org", name: null },
     authorId: "other",
     currentVersion: 1,
@@ -81,6 +82,21 @@ describe("GET /api/artifacts", () => {
     );
     const res = await request(ctx.app).get("/api/artifacts?mine=1").set("Cookie", cookie).expect(200);
     expect(res.body.items.map((i: { id: string }) => i.id).sort()).toEqual(["mine", "mine-draft"]);
+  });
+
+  it("ne montre les artefacts d'une team qu'à ses membres", async () => {
+    const ctx = buildTestContext();
+    const { cookie, user } = await loginAs(ctx, "jane@example.org");
+    const team = await ctx.teamRepository.create({ slug: "rh", name: "RH" });
+    ctx.gallery.entries.push(entry("open"), entry("rh", { teamId: team.id, team: { slug: "rh", name: "RH" } }));
+    const ids = async () =>
+      (await request(ctx.app).get("/api/artifacts").set("Cookie", cookie).expect(200)).body.items.map(
+        (i: { id: string }) => i.id,
+      );
+    expect(await ids()).toEqual(["open"]);
+    expect((await request(ctx.app).get("/api/gallery/facets").set("Cookie", cookie)).body.total).toBe(1);
+    await ctx.teamRepository.setUserTeams(user.id, [team.id]);
+    expect((await ids()).sort()).toEqual(["open", "rh"]);
   });
 
   it("trie et pagine par 24", async () => {

@@ -1,7 +1,7 @@
 import { ActionButton, DropdownMenu, DropdownMenuItem, IconButton } from "../ui";
 import type { ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
-import { GridIcon, LogoutIcon, PlusIcon, UserIcon, UsersIcon } from "../components/icons";
+import { GridIcon, LogoutIcon, PlusIcon, TeamIcon, UserIcon, UsersIcon } from "../components/icons";
 import { personName } from "../format";
 import { useSession } from "../session";
 
@@ -65,9 +65,18 @@ function Header() {
                 </NavItem>
               )}
               {user.role === "admin" && (
-                <NavItem to="/admin/users" current={location.pathname.startsWith("/admin")} icon={<UsersIcon />}>
-                  Utilisateurs
-                </NavItem>
+                <>
+                  <NavItem
+                    to="/admin/users"
+                    current={location.pathname.startsWith("/admin/users")}
+                    icon={<UsersIcon />}
+                  >
+                    Utilisateurs
+                  </NavItem>
+                  <NavItem to="/admin/teams" current={location.pathname.startsWith("/admin/teams")} icon={<TeamIcon />}>
+                    Teams
+                  </NavItem>
+                </>
               )}
             </nav>
             <div className="topbar__actions">

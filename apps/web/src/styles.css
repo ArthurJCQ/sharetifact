@@ -827,6 +827,32 @@ code {
 .role-select {
   width: 200px;
 }
+.team-form {
+  flex-direction: row;
+  align-items: flex-end;
+  flex-wrap: wrap;
+}
+.team-form > :first-child {
+  flex: 1 1 260px;
+}
+.team-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px var(--ui-spacing-xs);
+}
+.visibility-select {
+  max-width: 320px;
+}
+.viewer__visibility {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-soft);
+}
+.viewer__visibility svg {
+  width: 16px;
+  height: 16px;
+}
 
 /* ─── Petits écrans ────────────────────────────────────────────────────── */
 

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { artifactTeamSchema, type TeamRefDto } from "./teams.js";
 
 export const ARTIFACT_STATUSES = ["draft", "published", "archived"] as const;
 export type ArtifactStatus = (typeof ARTIFACT_STATUSES)[number];
@@ -39,6 +40,8 @@ export interface ArtifactDetailDto {
   status: ArtifactStatus;
   category: { slug: string; name: string } | null;
   tags: { slug: string; name: string }[];
+  /** Team qui peut voir l'artefact ; null : tout le monde. */
+  team: TeamRefDto | null;
   author: PersonDto;
   /** Numéro de la version courante. */
   currentVersion: number;
@@ -83,6 +86,8 @@ const metadata = {
   /** Slug de catégorie, null pour aucune. */
   category: z.string().trim().max(60).nullish(),
   tags: tagList.optional(),
+  /** Slug ou nom de team ; null ou absent : visible par tout le monde. */
+  team: artifactTeamSchema,
   note: z.string().trim().max(500).optional(),
 };
 

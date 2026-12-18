@@ -32,6 +32,8 @@ import { GalleryService } from "./modules/gallery/gallery.service.js";
 import { DrizzleUploadRepository } from "./modules/uploads/adapters/drizzle-upload.repository.js";
 import { UploadsService } from "./modules/uploads/uploads.service.js";
 import { DrizzleCategoryRepository } from "./modules/taxonomy/adapters/drizzle-category.repository.js";
+import { DrizzleTeamRepository } from "./modules/teams/adapters/drizzle-team.repository.js";
+import { TeamsService } from "./modules/teams/teams.service.js";
 import { DrizzleUserRepository } from "./modules/users/adapters/drizzle-user.repository.js";
 import { UsersService } from "./modules/users/users.service.js";
 import { systemClock } from "./shared/clock.js";
@@ -50,11 +52,13 @@ export function buildContainer(env: Env, options: { logToStderr?: boolean } = {}
 
   const hasher = createTokenHasher(env.AUTH_SECRET);
   const categories = new DrizzleCategoryRepository(db);
+  const teamRepository = new DrizzleTeamRepository(db);
 
   const artifacts = new ArtifactsService(
     {
       artifacts: new DrizzleArtifactRepository(db),
       categories,
+      teams: teamRepository,
       content: env.STORAGE_BUCKET
         ? new GcsContentStore(env.STORAGE_BUCKET, { universeDomain: env.GCS_UNIVERSE_DOMAIN })
         : new FsContentStore(path.resolve(env.STORAGE_DIR)),
@@ -96,7 +100,8 @@ export function buildContainer(env: Env, options: { logToStderr?: boolean } = {}
     logger,
     cookie: sessionCookieConfig(env.NODE_ENV === "production"),
     auth,
-    users: new UsersService(users, audit),
+    users: new UsersService(users, audit, teamRepository),
+    teams: new TeamsService({ teams: teamRepository, users, audit }),
     categories,
     artifacts,
     uploads: new UploadsService(
@@ -106,7 +111,7 @@ export function buildContainer(env: Env, options: { logToStderr?: boolean } = {}
     oauth,
     userRepository: users,
     appBaseUrl: env.APP_BASE_URL,
-    gallery: new GalleryService(new DrizzleGalleryRepository(db)),
+    gallery: new GalleryService(new DrizzleGalleryRepository(db), teamRepository),
     readiness: async () => {
       await db.execute(sql`select 1`);
     },

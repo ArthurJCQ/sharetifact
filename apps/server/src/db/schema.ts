@@ -80,6 +80,30 @@ export const sessions = pgTable(
   (t) => [index("sessions_user_idx").on(t.userId)],
 );
 
+// ─── Teams ──────────────────────────────────────────────────────────────────
+
+/** Teams créées par les admins : un artefact lié à une team n'est visible que par ses membres. */
+export const teams = pgTable("teams", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  slug: text("slug").notNull().unique(),
+  name: text("name").notNull(),
+  ...timestamps,
+});
+
+export const teamMembers = pgTable(
+  "team_members",
+  {
+    teamId: uuid("team_id")
+      .notNull()
+      .references(() => teams.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    ...timestamps,
+  },
+  (t) => [primaryKey({ columns: [t.teamId, t.userId] }), index("team_members_user_idx").on(t.userId)],
+);
+
 // ─── Taxonomie ──────────────────────────────────────────────────────────────
 
 export const categories = pgTable("categories", {
@@ -112,6 +136,8 @@ export const artifacts = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "restrict" }),
     status: artifactStatus("status").notNull().default("draft"),
+    /** Team qui peut voir l'artefact ; null : tout le monde. Une team utilisée ne peut pas être supprimée. */
+    teamId: uuid("team_id").references(() => teams.id, { onDelete: "restrict" }),
     currentVersionId: uuid("current_version_id").references((): AnyPgColumn => artifactVersions.id, {
       onDelete: "set null",
     }),
@@ -129,6 +155,7 @@ export const artifacts = pgTable(
   (t) => [
     index("artifacts_category_idx").on(t.categoryId),
     index("artifacts_author_idx").on(t.authorId),
+    index("artifacts_team_idx").on(t.teamId),
     index("artifacts_status_updated_idx").on(t.status, t.updatedAt),
     index("artifacts_search_idx").using("gin", t.searchVector),
   ],

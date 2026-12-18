@@ -1,4 +1,4 @@
-import type { Role, UserDto } from "@sharetifact/shared";
+import type { Role, TeamRefDto, UserDto } from "@sharetifact/shared";
 
 export interface User {
   id: string;
@@ -17,6 +17,6 @@ export interface UserRepository {
   list(): Promise<User[]>;
 }
 
-export function toUserDto(user: User): UserDto {
-  return { id: user.id, email: user.email, name: user.name, role: user.role };
+export function toUserDto(user: User, teams: TeamRefDto[] = []): UserDto {
+  return { id: user.id, email: user.email, name: user.name, role: user.role, teams };
 }

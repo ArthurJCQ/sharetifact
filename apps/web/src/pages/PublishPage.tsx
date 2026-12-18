@@ -18,6 +18,7 @@ import {
   type ArtifactType,
   type CategoryDto,
   MAX_ARTIFACT_BYTES,
+  type TeamDto,
   type UpdateArtifactInput,
 } from "@sharetifact/shared";
 import { type FormEvent, useEffect, useState } from "react";
@@ -40,6 +41,8 @@ const EXTENSIONS: Record<string, ArtifactType> = {
 
 const ACCEPT = ".html,.htm,.jsx,.tsx,.md,.markdown,.svg,.mmd,.mermaid";
 const NO_CATEGORY = "none";
+/** Valeur du sélecteur de visibilité pour « pas de team ». */
+const EVERYONE = "__everyone__";
 
 function guessType(fileName: string, content: string): ArtifactType | null {
   const ext = fileName.split(".").pop()?.toLowerCase() ?? "";
@@ -66,6 +69,8 @@ export function PublishPage() {
   const navigate = useNavigate();
 
   const [categories, setCategories] = useState<CategoryDto[]>([]);
+  const [teams, setTeams] = useState<TeamDto[]>([]);
+  const [team, setTeam] = useState("");
   const [knownTags, setKnownTags] = useState<string[]>([]);
   const [originalTitle, setOriginalTitle] = useState("");
   const [title, setTitle] = useState("");
@@ -83,6 +88,7 @@ export function PublishPage() {
 
   useEffect(() => {
     api.categories().then(setCategories).catch(console.error);
+    api.teams().then(setTeams).catch(console.error);
     api
       .facets()
       .then((f) => setKnownTags(f.tags.map((t) => t.name)))
@@ -95,6 +101,7 @@ export function PublishPage() {
           setTitle(a.title);
           setDescription(a.description ?? "");
           setCategory(a.category?.slug ?? "");
+          setTeam(a.team?.slug ?? "");
           setTags(a.tags.map((t) => t.name));
           setType(a.type);
         })
@@ -125,6 +132,7 @@ export function PublishPage() {
       title: title.trim(),
       description: description.trim() || null,
       category: category || null,
+      team: team || null,
       tags,
       note: note.trim() || undefined,
     };
@@ -280,6 +288,18 @@ export function PublishPage() {
             onValueChange={(v) => setCategory(!v || v === NO_CATEGORY ? "" : v)}
           />
           <TagInput value={tags} onChange={setTags} suggestions={knownTags} />
+          {teams.length > 0 && (
+            <Dropdown
+              label="Visible par"
+              helpText="Une team limite l'artefact à ses membres. Par défaut, tout le monde le voit."
+              options={[
+                { value: EVERYONE, label: "Tout le monde" },
+                ...teams.map((t) => ({ value: t.slug, label: `Team ${t.name}` })),
+              ]}
+              value={team || EVERYONE}
+              onValueChange={(v) => setTeam(!v || v === EVERYONE ? "" : v)}
+            />
+          )}
         </section>
 
         <div className="publish__footer">

@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { Link, Navigate, Route, Routes, useLocation } from "react-router";
 import { PageLoading } from "./components/PageLoading";
 import { AppShell } from "./layout/AppShell";
+import { AdminTeamsPage } from "./pages/AdminTeamsPage";
 import { AdminUsersPage } from "./pages/AdminUsersPage";
 import { ArtifactPage } from "./pages/ArtifactPage";
 import { GalleryPage } from "./pages/GalleryPage";
@@ -79,6 +80,14 @@ export function App() {
                 element={
                   <RequireAuth roles={["admin"]}>
                     <AdminUsersPage />
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path="/admin/teams"
+                element={
+                  <RequireAuth roles={["admin"]}>
+                    <AdminTeamsPage />
                   </RequireAuth>
                 }
               />

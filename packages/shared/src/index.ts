@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { TeamRefDto } from "./teams.js";
 
 export const ROLES = ["viewer", "publisher", "admin"] as const;
 export type Role = (typeof ROLES)[number];
@@ -7,6 +8,8 @@ export type Role = (typeof ROLES)[number];
 export * from "./artifacts.js";
 // Galerie : filtres, cartes, compteurs.
 export * from "./gallery.js";
+// Teams : visibilité restreinte des artefacts.
+export * from "./teams.js";
 
 /** Chemin relatif interne uniquement (pas de redirection ouverte). */
 export const safeRedirectPath = z
@@ -27,6 +30,8 @@ export interface UserDto {
   email: string;
   name: string | null;
   role: Role;
+  /** Teams dont l'utilisateur est membre. */
+  teams: TeamRefDto[];
 }
 
 export interface CategoryDto {

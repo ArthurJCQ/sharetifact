@@ -4,7 +4,7 @@ import { sql } from "drizzle-orm";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createDatabase } from "../../../db/client.js";
-import { artifactTags, artifactVersions, artifacts, categories, tags, users } from "../../../db/schema.js";
+import { artifactTags, artifactVersions, artifacts, categories, tags, teams, users } from "../../../db/schema.js";
 import { seedReferenceData } from "../../../db/seed.js";
 import type { GalleryCriteria } from "../gallery.js";
 import { toSearchTerms } from "../search-terms.js";
@@ -20,6 +20,9 @@ describe.skipIf(!url)("DrizzleGalleryRepository (Postgres)", () => {
   const { db, pool } = createDatabase(url ?? "postgres://unused");
   const repo = new DrizzleGalleryRepository(db);
   let authorId = "";
+  let teamId = "";
+  /** Lecteur sans team, qui n'est pas l'auteur des fixtures. */
+  const stranger = { id: "00000000-0000-4000-8000-000000000000", isAdmin: false, teamIds: [] as string[] };
 
   const criteria = (patch: Partial<GalleryCriteria> = {}): GalleryCriteria => ({
     terms: [],
@@ -28,6 +31,7 @@ describe.skipIf(!url)("DrizzleGalleryRepository (Postgres)", () => {
     sort: "updated",
     limit: 24,
     offset: 0,
+    viewer: stranger,
     ...patch,
   });
   const ids = async (patch: Partial<GalleryCriteria> = {}) =>
@@ -52,6 +56,8 @@ describe.skipIf(!url)("DrizzleGalleryRepository (Postgres)", () => {
       ])
       .returning();
     const tagId = Object.fromEntries(tagRows.map((t) => [t.slug, t.id]));
+    const [team] = await db.insert(teams).values({ slug: "rh-team", name: "RH team" }).returning();
+    teamId = team!.id;
 
     const fixtures = [
       {
@@ -91,6 +97,16 @@ describe.skipIf(!url)("DrizzleGalleryRepository (Postgres)", () => {
         updated: "2026-12-13",
         status: "draft" as const,
       },
+      {
+        id: "a5",
+        title: "Bilan réservé RH",
+        description: null,
+        category: "analyses",
+        tags: ["rh"],
+        type: "html" as const,
+        updated: "2026-12-09",
+        team: true,
+      },
     ];
     for (const f of fixtures) {
       await db.insert(artifacts).values({
@@ -99,7 +115,8 @@ describe.skipIf(!url)("DrizzleGalleryRepository (Postgres)", () => {
         description: f.description,
         categoryId: cats[f.category],
         authorId,
-        status: f.status ?? "published",
+        teamId: "team" in f ? teamId : null,
+        status: "status" in f ? f.status : "published",
         updatedAt: new Date(f.updated),
       });
       const [v] = await db
@@ -170,8 +187,18 @@ describe.skipIf(!url)("DrizzleGalleryRepository (Postgres)", () => {
     });
   });
 
+  it("réserve les artefacts d'une team à ses membres, à leur auteur et aux admins", async () => {
+    expect(await ids()).not.toContain("a5");
+    expect(await ids({ viewer: { ...stranger, teamIds: [teamId] } })).toEqual(["a2", "a3", "a1", "a5"]);
+    expect(await ids({ viewer: { id: authorId, isAdmin: false, teamIds: [] } })).toContain("a5");
+    expect(await ids({ viewer: { ...stranger, isAdmin: true } })).toContain("a5");
+    const page = await repo.search(criteria({ viewer: { ...stranger, teamIds: [teamId] }, tagSlugs: ["rh"] }));
+    expect(page.items.find((i) => i.id === "a5")?.team).toEqual({ slug: "rh-team", name: "RH team" });
+    expect((await repo.facets({ ...stranger, teamIds: [teamId] })).total).toBe(4);
+  });
+
   it("compte les facettes sur le publié", async () => {
-    const facets = await repo.facets();
+    const facets = await repo.facets(stranger);
     expect(facets.total).toBe(3);
     expect(facets.tags).toEqual([
       { slug: "kpi", name: "KPI", count: 2 },

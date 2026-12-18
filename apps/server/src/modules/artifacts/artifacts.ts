@@ -31,6 +31,8 @@ export interface Artifact {
   status: ArtifactStatus;
   category: { id: string; slug: string; name: string } | null;
   tags: { slug: string; name: string }[];
+  /** Team qui peut voir l'artefact ; null : tout le monde. */
+  team: { id: string; slug: string; name: string } | null;
   author: Person;
   currentVersion: ArtifactVersion;
   compat: CompatReport;
@@ -60,6 +62,7 @@ export interface MetadataPatch {
   title?: string;
   description?: string | null;
   categoryId?: string | null;
+  teamId?: string | null;
   status?: ArtifactStatus;
   /** Remplace la liste complète des tags. */
   tags?: TagInput[];
@@ -72,8 +75,11 @@ export interface ArtifactSearch {
   /** Tous ces tags (ET). */
   tagSlugs?: string[];
   authorId?: string;
-  /** Statuts visibles par le demandeur : published, plus ses propres brouillons (ou tout pour un admin). */
-  viewer: { id: string; isAdmin: boolean };
+  /**
+   * Visibilité : un admin voit tout ; les autres voient le publié sans team ou d'une de leurs teams,
+   * plus tous leurs propres artefacts.
+   */
+  viewer: { id: string; isAdmin: boolean; teamIds: string[] };
   includeArchived?: boolean;
   limit: number;
 }
@@ -86,6 +92,7 @@ export interface ArtifactRepository {
     title: string;
     description: string | null;
     categoryId: string | null;
+    teamId: string | null;
     status: ArtifactStatus;
     authorId: string;
     tags: TagInput[];

@@ -12,8 +12,8 @@ export function galleryRoutes(gallery: GalleryService): Router {
     res.json(await gallery.list(req.user!, query));
   });
 
-  router.get("/gallery/facets", requireAuth, async (_req, res) => {
-    res.json(await gallery.facets());
+  router.get("/gallery/facets", requireAuth, async (req, res) => {
+    res.json(await gallery.facets(req.user!));
   });
 
   return router;

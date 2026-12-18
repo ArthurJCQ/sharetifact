@@ -312,6 +312,47 @@ describe("Connecteur MCP : outils", () => {
     expect(taxonomy.tags).toEqual([{ slug: "organisation", name: "Organisation", count: 1 }]);
   });
 
+  it("publie pour une team si elle est donnée, pour tout le monde sinon", async () => {
+    const ctx = testContext();
+    const { tokens } = await connect(ctx);
+    const token = tokens.access_token;
+    await ctx.teamRepository.create({ slug: "rh", name: "RH" });
+
+    const forTeam = await callTool(ctx, token, "publish_artifact", {
+      title: "Bilan RH",
+      type: "html",
+      content: "<p>Bilan</p>",
+      team: "RH",
+    }).expect(200);
+    expect(forTeam.body.result.content[0].text).toContain("Visible par les membres de la team « RH »");
+    const data = JSON.parse(forTeam.body.result.content[1].text);
+    expect(data.team).toEqual({ slug: "rh", name: "RH" });
+
+    const open = await callTool(ctx, token, "publish_artifact", {
+      title: "Note",
+      type: "html",
+      content: "<p>Note</p>",
+    }).expect(200);
+    expect(JSON.parse(open.body.result.content[1].text).team).toBeNull();
+
+    const unknown = await callTool(ctx, token, "publish_artifact", {
+      title: "x",
+      type: "html",
+      content: "<p>x</p>",
+      team: "finance",
+    }).expect(200);
+    expect(unknown.body.result.isError).toBe(true);
+    expect(unknown.body.result.content[0].text).toMatch(/Team inconnue[\s\S]*Teams : rh/);
+
+    const everyone = await callTool(ctx, token, "update_artifact", { id: data.id, team: "tout le monde" }).expect(200);
+    expect(JSON.parse(everyone.body.result.content[1].text).team).toBeNull();
+
+    const taxonomy = JSON.parse(
+      (await callTool(ctx, token, "list_taxonomy", {}).expect(200)).body.result.content[0].text,
+    );
+    expect(taxonomy.teams).toEqual([{ slug: "rh", name: "RH" }]);
+  });
+
   it("renvoie l'erreur de compilation au client sans rien publier", async () => {
     const ctx = testContext();
     const { tokens } = await connect(ctx);

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ARTIFACT_TYPES, type ArtifactStatus, type ArtifactType, type PersonDto } from "./artifacts.js";
+import type { TeamRefDto } from "./teams.js";
 
 export const GALLERY_SORTS = ["updated", "recent", "title", "relevance"] as const;
 export type GallerySort = (typeof GALLERY_SORTS)[number];
@@ -42,6 +43,8 @@ export interface ArtifactCardDto {
   type: ArtifactType | null;
   category: { slug: string; name: string } | null;
   tags: { slug: string; name: string }[];
+  /** Team qui peut voir l'artefact ; null : tout le monde. */
+  team: TeamRefDto | null;
   author: PersonDto;
   currentVersion: number | null;
   createdAt: string;

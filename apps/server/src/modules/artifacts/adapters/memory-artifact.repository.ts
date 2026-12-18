@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { CategoryDto, CompatReport } from "@sharetifact/shared";
+import type { TeamRepository } from "../../teams/teams.js";
 import type { UserRepository } from "../../users/user.js";
 import type {
   Artifact,
@@ -17,6 +18,7 @@ interface Row {
   title: string;
   description: string | null;
   categoryId: string | null;
+  teamId: string | null;
   status: Artifact["status"];
   authorId: string;
   tags: TagInput[];
@@ -37,7 +39,13 @@ export class MemoryArtifactRepository implements ArtifactRepository {
     private readonly users: UserRepository,
     private readonly categories: CategoryDto[],
     private readonly now: () => Date = () => new Date(),
+    private readonly teams?: Pick<TeamRepository, "findById">,
   ) {}
+
+  /** Nombre d'artefacts liés à une team (pour la suppression de team). */
+  countByTeam(teamId: string): number {
+    return [...this.rows.values()].filter((r) => r.teamId === teamId).length;
+  }
 
   async exists(id: string) {
     return this.rows.has(id);
@@ -51,6 +59,7 @@ export class MemoryArtifactRepository implements ArtifactRepository {
       title: input.title,
       description: input.description,
       categoryId: input.categoryId,
+      teamId: input.teamId,
       status: input.status,
       authorId: input.authorId,
       tags: input.tags,
@@ -92,7 +101,12 @@ export class MemoryArtifactRepository implements ArtifactRepository {
     const q = params.query?.toLowerCase();
     const category = params.categorySlug ? this.categories.find((c) => c.slug === params.categorySlug) : undefined;
     const rows = [...this.rows.values()]
-      .filter((r) => params.viewer.isAdmin || r.status === "published" || r.authorId === params.viewer.id)
+      .filter(
+        (r) =>
+          params.viewer.isAdmin ||
+          r.authorId === params.viewer.id ||
+          (r.status === "published" && (r.teamId === null || params.viewer.teamIds.includes(r.teamId))),
+      )
       .filter((r) => params.includeArchived || r.status !== "archived")
       .filter((r) => !params.authorId || r.authorId === params.authorId)
       .filter((r) => !params.categorySlug || (category && r.categoryId === category.id))
@@ -154,6 +168,7 @@ export class MemoryArtifactRepository implements ArtifactRepository {
   private async hydrate(row: Row): Promise<Artifact> {
     const category = this.categories.find((c) => c.id === row.categoryId);
     const version = this.versions.find((v) => v.id === row.currentVersionId)!;
+    const team = row.teamId ? await this.teams?.findById(row.teamId) : null;
     return {
       id: row.id,
       title: row.title,
@@ -161,6 +176,7 @@ export class MemoryArtifactRepository implements ArtifactRepository {
       status: row.status,
       category: category ? { id: category.id, slug: category.slug, name: category.name } : null,
       tags: row.tags,
+      team: team ? { id: team.id, slug: team.slug, name: team.name } : null,
       author: await this.person(row.authorId),
       currentVersion: await this.hydrateVersion(version),
       compat: row.compat,
