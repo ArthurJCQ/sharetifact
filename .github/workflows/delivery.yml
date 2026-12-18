@@ -1,0 +1,74 @@
+# Livraison : construit l'image une fois et la pousse sur ghcr.io (ghcr.io/<dépôt>:sha-<commit> et :latest).
+# Le déploiement lui-même dépend de votre hébergeur : voir docs/deploy.md.
+#
+# Deux entrées, depuis main uniquement :
+# - appelé par ci.yml une fois ses contrôles verts sur un push sur main ;
+# - lancé à la main (workflow_dispatch), pour un commit dont la CI est déjà verte.
+name: Delivery
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # Lancement manuel : refusé hors de main, et pour un commit sans CI verte.
+  # Appelé par ci.yml, le run est déjà derrière ses contrôles : ce job est sauté.
+  dispatch-check:
+    name: Check the manual run
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      checks: read
+    steps:
+      - name: Refuse other branches and commits without a green CI
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHECK: Typecheck, lint, tests, build
+        run: |
+          if [[ "$GITHUB_REF_NAME" != main ]]; then
+            echo "::error::Delivery only runs from main, not from \"$GITHUB_REF_NAME\"."
+            exit 1
+          fi
+          conclusion=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs" \
+            -f check_name="$CHECK" -f filter=latest --method GET \
+            --jq '[.check_runs[].conclusion] | if index("success") then "success" else (first // "none") end')
+          if [[ "$conclusion" != success ]]; then
+            echo "::error::The \"$CHECK\" check of $GITHUB_SHA is \"$conclusion\": delivery waits for a green CI."
+            exit 1
+          fi
+
+  image:
+    name: Image on ghcr.io
+    needs: dispatch-check
+    if: ${{ !cancelled() && needs.dispatch-check.result != 'failure' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/${{ github.repository }}:sha-${{ github.sha }}
+      LATEST: ghcr.io/${{ github.repository }}:latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the image
+        run: |
+          docker build \
+            --label org.opencontainers.image.revision="$GITHUB_SHA" \
+            --label org.opencontainers.image.source="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --tag "$IMAGE" .
+      - name: Push the image to ghcr.io
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE"
+          docker tag "$IMAGE" "$LATEST"
+          docker push "$LATEST"
+          echo "Image: \`$IMAGE\`" >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,2 @@
+ALTER TABLE "artifacts" ADD COLUMN "search_vector" "tsvector" GENERATED ALWAYS AS (setweight(to_tsvector('french', translate(lower(coalesce(title, '')), 'àâäáãåçéèêëíìîïñóòôöõúùûüýÿœæ', 'aaaaaaceeeeiiiinooooouuuuyyoa')), 'A') || setweight(to_tsvector('french', translate(lower(coalesce(description, '')), 'àâäáãåçéèêëíìîïñóòôöõúùûüýÿœæ', 'aaaaaaceeeeiiiinooooouuuuyyoa')), 'B')) STORED;--> statement-breakpoint
+CREATE INDEX "artifacts_search_idx" ON "artifacts" USING gin ("search_vector");
