@@ -1,6 +1,7 @@
-import { DataTable, Dropdown, InformationBanner, SearchField, useToast } from "../ui";
-import { ROLES, type Role, type UserDto } from "@sharetifact/shared";
+import { Checkbox, DataTable, Dropdown, InformationBanner, SearchField, useToast } from "../ui";
+import { ROLES, type Role, type TeamDto, type UserDto } from "@sharetifact/shared";
 import { useEffect, useState } from "react";
+import { Link } from "react-router";
 import { api } from "../api";
 import { personName } from "../format";
 import { useSession } from "../session";
@@ -11,6 +12,7 @@ export function AdminUsersPage() {
   const { user: me } = useSession();
   const toast = useToast();
   const [users, setUsers] = useState<UserDto[] | null>(null);
+  const [teams, setTeams] = useState<TeamDto[]>([]);
   const [query, setQuery] = useState("");
   const [error, setError] = useState<string | null>(null);
 
@@ -19,7 +21,28 @@ export function AdminUsersPage() {
       .adminUsers()
       .then(setUsers)
       .catch((e: Error) => setError(e.message));
+    api
+      .teams()
+      .then(setTeams)
+      .catch((e: Error) => setError(e.message));
   }, []);
+
+  async function toggleTeam(u: UserDto, team: TeamDto) {
+    setError(null);
+    const isMember = u.teams.some((t) => t.slug === team.slug);
+    const ids = teams
+      .filter((t) => (t.slug === team.slug ? !isMember : u.teams.some((m) => m.slug === t.slug)))
+      .map((t) => t.id);
+    try {
+      const updated = await api.setUserTeams(u.id, ids);
+      setUsers((list) => list?.map((x) => (x.id === u.id ? { ...x, teams: updated } : x)) ?? null);
+      toast.show(`${personName(u)} ${isMember ? "retiré(e) de" : "ajouté(e) à"} la team ${team.name}`, {
+        status: "positive",
+      });
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
 
   async function changeRole(u: UserDto, role: Role) {
     setError(null);
@@ -73,7 +96,7 @@ export function AdminUsersPage() {
           />
         </search>
         <DataTable
-          caption="Utilisateurs et rôles"
+          caption="Utilisateurs, rôles et teams"
           loading={!users}
           rows={rows}
           rowKey={(u) => u.id}
@@ -103,6 +126,28 @@ export function AdminUsersPage() {
                   onValueChange={(v) => v && v !== u.role && void changeRole(u, v as Role)}
                 />
               ),
+            },
+            {
+              key: "teams",
+              header: "Teams",
+              render: (u) =>
+                teams.length === 0 ? (
+                  <span className="muted small">
+                    Aucune team (<Link to="/admin/teams">en créer</Link>)
+                  </span>
+                ) : (
+                  <span className="team-checks">
+                    {teams.map((t) => (
+                      <Checkbox
+                        key={t.id}
+                        checked={u.teams.some((m) => m.slug === t.slug)}
+                        onChange={() => void toggleTeam(u, t)}
+                      >
+                        {t.name}
+                      </Checkbox>
+                    ))}
+                  </span>
+                ),
             },
           ]}
         />

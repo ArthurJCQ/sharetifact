@@ -92,6 +92,7 @@ GitHub Actions : `ci.yml` (actionlint, gitleaks, typecheck, lint, format, tests,
 
 - Connexion par lien magique, réservée aux domaines de la table `allowed_domains` (sous-domaines inclus). Ils sont ajoutés à chaque migration depuis `ALLOWED_EMAIL_DOMAINS` (séparés par des virgules) ; rien n'est retiré automatiquement.
 - Rôles : `viewer` (par défaut), `publisher` (attribué par un admin, peut publier), `admin`.
+- Teams : un admin les crée (page Teams) et y range les utilisateurs (page Utilisateurs). Un artefact sans team est visible par tout le monde ; lié à une team, il n'est visible que par ses membres, son auteur et les admins. La team se choisit à la publication (paramètre `team` du MCP, slug ou nom ; absent = tout le monde) et l'admin peut la changer sur la page de l'artefact. Une team encore liée à des artefacts ne peut pas être supprimée.
 - Catégories par défaut : Produit, Tech, Analyses, Prototypes, Présentation (`apps/server/src/db/seed.ts`).
 
 ## Personnaliser

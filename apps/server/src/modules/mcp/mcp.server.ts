@@ -22,16 +22,31 @@ Gros contenus (plus de ~40 Ko, ou plusieurs centaines de lignes) : ne les passez
 - Sinon : start_upload, puis append_chunk pour chaque morceau d'environ ${RECOMMENDED_CHUNK_BYTES / 1024} Ko (part = 1, 2, 3…, coupés n'importe où, recopiés à l'identique, sans rien ajouter entre les morceaux), puis finish_upload avec le nombre de morceaux, puis publish_artifact ou update_artifact avec upload_id.
 Un envoi terminé reste utilisable une heure : si la compilation échoue, corrigez par update_artifact avec edits[] ou refaites un envoi.
 Appelez list_taxonomy avant de choisir une catégorie ou des tags, pour réutiliser les noms existants.
+Teams : si la demande de partage mentionne une team (ou une équipe), passez-la dans team (slug ou nom, voir list_taxonomy) ; l'artefact n'est alors visible que par les membres de cette team. Si aucune team n'est mentionnée, ne passez pas team : l'artefact est visible par tout le monde.
 Lien de partage : après publish_artifact, update_artifact, restore_version et set_status, affichez TOUJOURS à l'utilisateur le lien shareUrl renvoyé, en entier et tel quel (lien cliquable, sans le raccourcir ni le reformuler), pour qu'il puisse le copier et l'envoyer à qui il veut. Ce lien reste le même d'une version à l'autre et montre toujours la dernière version, en pleine page ; il est ouvert à toute adresse email d'un domaine autorisé, après connexion par lien magique. N'inventez jamais un lien : utilisez celui de la réponse.
 Rappel : pas de données confidentielles, l'auteur est responsable de ce qu'il partage.`;
 
 const tagsShape = z.array(z.string()).max(20);
 
+const teamShape = z
+  .string()
+  .nullable()
+  .optional()
+  .describe(
+    "Team qui pourra voir l'artefact (slug ou nom, voir list_taxonomy). À ne passer que si la demande mentionne une team ; sans team, visible par tout le monde.",
+  );
+
 /** Résultat d'écriture : le lien de partage en tête, dans un bloc à part, puis le détail en JSON. */
-function shared(headline: string, artifact: { shareUrl: string; status: string }, data: unknown): CallToolResult {
+function shared(
+  headline: string,
+  artifact: { shareUrl: string; status: string; team?: { name: string } | null },
+  data: unknown,
+): CallToolResult {
   const visibility =
     artifact.status === "published"
-      ? "Visible par toute personne autorisée connectée à Sharetifact."
+      ? artifact.team
+        ? `Visible par les membres de la team « ${artifact.team.name} » (et les admins) connectés à Sharetifact.`
+        : "Visible par toute personne autorisée connectée à Sharetifact."
       : artifact.status === "draft"
         ? "Brouillon : seul vous (et les admins) le voyez. Passez-le en published avec set_status pour le partager."
         : "Archivé : retiré de la galerie, visible seulement par vous et les admins.";
@@ -84,6 +99,7 @@ export function createMcpServer(artifacts: ArtifactsService, uploads: UploadsSer
     version: a.currentVersion.number,
     category: a.category?.slug ?? null,
     tags: a.tags.map((t) => t.slug),
+    team: a.team ? { slug: a.team.slug, name: a.team.name } : null,
     author: a.author.email,
     updatedAt: a.updatedAt.toISOString(),
   });
@@ -132,6 +148,7 @@ export function createMcpServer(artifacts: ArtifactsService, uploads: UploadsSer
         description: z.string().optional().describe("Une ou deux phrases pour la carte de la galerie"),
         category: z.string().optional().describe("Slug d'une catégorie existante (voir list_taxonomy)"),
         tags: tagsShape.optional(),
+        team: teamShape,
         status: z.enum(["draft", "published"]).optional().describe("published par défaut"),
         note: z.string().optional().describe("Note de version"),
       },
@@ -163,6 +180,9 @@ export function createMcpServer(artifacts: ArtifactsService, uploads: UploadsSer
         description: z.string().optional(),
         category: z.string().optional(),
         tags: tagsShape.optional().describe("Remplace la liste complète des tags"),
+        team: teamShape.describe(
+          "Change la team qui peut voir l'artefact (slug ou nom) ; « tout le monde » ou null pour le rendre visible par tous. Absent : inchangée.",
+        ),
         note: z.string().optional().describe("Note de version"),
       },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
@@ -283,7 +303,7 @@ export function createMcpServer(artifacts: ArtifactsService, uploads: UploadsSer
     {
       title: "Changer le statut",
       description:
-        "Passe un artefact en brouillon (visible par son auteur seulement), publié (visible par tous) ou archivé (retiré de la galerie).",
+        "Passe un artefact en brouillon (visible par son auteur seulement), publié (visible par tous, ou par sa team s'il en a une) ou archivé (retiré de la galerie).",
       inputSchema: { id: z.string(), status: z.enum(ARTIFACT_STATUSES) },
       annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
     },
@@ -367,7 +387,8 @@ Donnez sha256 (empreinte du contenu complet) si vous pouvez la calculer, sinon l
     "list_taxonomy",
     {
       title: "Catégories et tags",
-      description: "Liste les catégories et les tags existants, à réutiliser plutôt que d'en inventer.",
+      description:
+        "Liste les catégories, les tags et les teams existants, à réutiliser plutôt que d'en inventer. Une team restreint la visibilité d'un artefact à ses membres.",
       inputSchema: {},
       annotations: { readOnlyHint: true, openWorldHint: false },
     },

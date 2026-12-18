@@ -42,6 +42,25 @@ export const UsersIcon = () => (
   </Icon>
 );
 
+/** Trois personnes : une team. */
+export const TeamIcon = () => (
+  <Icon>
+    <circle cx="12" cy="7" r="3" />
+    <circle cx="5" cy="10" r="2.2" />
+    <circle cx="19" cy="10" r="2.2" />
+    <path d="M7 20c.6-3.2 2.6-5 5-5s4.4 1.8 5 5" />
+    <path d="M2 19c.3-2 1.4-3.3 3-3.6M22 19c-.3-2-1.4-3.3-3-3.6" />
+  </Icon>
+);
+
+/** Cadenas : visibilité restreinte. */
+export const LockIcon = () => (
+  <Icon>
+    <rect x="5" y="11" width="14" height="10" rx="2" />
+    <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+  </Icon>
+);
+
 export const UserIcon = () => (
   <Icon>
     <circle cx="12" cy="8" r="4" />

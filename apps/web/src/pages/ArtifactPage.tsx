@@ -5,6 +5,7 @@ import {
   Breadcrumb,
   BreadcrumbItem,
   DropdownMenu,
+  Dropdown,
   DropdownMenuItem,
   EmptyState,
   IconButton,
@@ -14,7 +15,7 @@ import {
   Tag,
   useToast,
 } from "../ui";
-import type { ArtifactDetailDto, ArtifactStatus, ArtifactVersionDto } from "@sharetifact/shared";
+import type { ArtifactDetailDto, ArtifactStatus, ArtifactVersionDto, TeamDto } from "@sharetifact/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { api, HttpError } from "../api";
@@ -27,10 +28,15 @@ import {
   EyeIcon,
   HistoryIcon,
   LinkIcon,
+  LockIcon,
   MoreIcon,
 } from "../components/icons";
 import { PageLoading } from "../components/PageLoading";
 import { formatDate, personName, relativeDate, TYPE_LABELS } from "../format";
+import { useSession } from "../session";
+
+/** Valeur du sélecteur de visibilité pour « pas de team ». */
+const EVERYONE = "__everyone__";
 
 const STATUS: Record<ArtifactStatus, { label: string; badge: BadgeStatus }> = {
   draft: { label: "Brouillon", badge: "warning" },
@@ -47,6 +53,9 @@ export function ArtifactPage() {
   const { id = "", version } = useParams();
   const navigate = useNavigate();
   const toast = useToast();
+  const { user } = useSession();
+  const isAdmin = user?.role === "admin";
+  const [teams, setTeams] = useState<TeamDto[]>([]);
   const frameWrapper = useRef<HTMLDivElement>(null);
   const [artifact, setArtifact] = useState<ArtifactDetailDto | null>(null);
   const [versions, setVersions] = useState<ArtifactVersionDto[]>([]);
@@ -70,6 +79,10 @@ export function ArtifactPage() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    if (isAdmin) api.teams().then(setTeams).catch(console.error);
+  }, [isAdmin]);
 
   if (notFound) {
     return (
@@ -167,6 +180,34 @@ export function ArtifactPage() {
                 </li>
               ))}
             </ul>
+          )}
+          {isAdmin ? (
+            <Dropdown
+              label="Visible par"
+              className="visibility-select"
+              options={[
+                { value: EVERYONE, label: "Tout le monde" },
+                ...teams.map((t) => ({ value: t.slug, label: `Team ${t.name}` })),
+              ]}
+              value={artifact.team?.slug ?? EVERYONE}
+              disabled={busy}
+              onValueChange={(v) => {
+                const team = !v || v === EVERYONE ? null : v;
+                if (team === (artifact.team?.slug ?? null)) return;
+                void run(
+                  () => api.update(artifact.id, { team }),
+                  team
+                    ? `Artefact réservé à la team ${teams.find((t) => t.slug === team)?.name ?? team}`
+                    : "Artefact visible par tout le monde",
+                );
+              }}
+            />
+          ) : (
+            artifact.team && (
+              <p className="viewer__visibility">
+                <LockIcon /> Visible par la team <strong>{artifact.team.name}</strong>
+              </p>
+            )
           )}
         </div>
 

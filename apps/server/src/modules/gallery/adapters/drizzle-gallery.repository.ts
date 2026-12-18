@@ -1,8 +1,18 @@
 import type { ArtifactCardDto } from "@sharetifact/shared";
-import { and, asc, count, desc, eq, exists, inArray, type SQL, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, exists, inArray, isNull, or, type SQL, sql } from "drizzle-orm";
 import type { Database } from "../../../db/client.js";
-import { artifactTags, artifactVersions, artifacts, categories, tags, users } from "../../../db/schema.js";
-import type { GalleryCriteria, GalleryFacets, GalleryRepository, GalleryResult } from "../gallery.js";
+import { artifactTags, artifactVersions, artifacts, categories, tags, teams, users } from "../../../db/schema.js";
+import type { GalleryCriteria, GalleryFacets, GalleryRepository, GalleryResult, GalleryViewer } from "../gallery.js";
+
+/** Artefacts sans team, d'une team du demandeur, ou les siens ; tout pour un admin. */
+function visibleTo(viewer: GalleryViewer): SQL | undefined {
+  if (viewer.isAdmin) return undefined;
+  return or(
+    isNull(artifacts.teamId),
+    eq(artifacts.authorId, viewer.id),
+    ...(viewer.teamIds.length ? [inArray(artifacts.teamId, viewer.teamIds)] : []),
+  );
+}
 
 export class DrizzleGalleryRepository implements GalleryRepository {
   constructor(private readonly db: Database) {}
@@ -31,6 +41,8 @@ export class DrizzleGalleryRepository implements GalleryRepository {
           updatedAt: artifacts.updatedAt,
           categorySlug: categories.slug,
           categoryName: categories.name,
+          teamSlug: teams.slug,
+          teamName: teams.name,
           authorEmail: users.email,
           authorName: users.name,
           versionNumber: artifactVersions.number,
@@ -39,6 +51,7 @@ export class DrizzleGalleryRepository implements GalleryRepository {
         .from(artifacts)
         .innerJoin(users, eq(users.id, artifacts.authorId))
         .leftJoin(categories, eq(categories.id, artifacts.categoryId))
+        .leftJoin(teams, eq(teams.id, artifacts.teamId))
         .leftJoin(artifactVersions, eq(artifactVersions.id, artifacts.currentVersionId))
         .where(where)
         .orderBy(...orderBy, asc(artifacts.id))
@@ -56,6 +69,7 @@ export class DrizzleGalleryRepository implements GalleryRepository {
       type: r.versionType,
       category: r.categorySlug && r.categoryName ? { slug: r.categorySlug, name: r.categoryName } : null,
       tags: tagsByArtifact.get(r.id) ?? [],
+      team: r.teamSlug && r.teamName ? { slug: r.teamSlug, name: r.teamName } : null,
       author: { email: r.authorEmail, name: r.authorName },
       currentVersion: r.versionNumber,
       createdAt: r.createdAt.toISOString(),
@@ -64,8 +78,8 @@ export class DrizzleGalleryRepository implements GalleryRepository {
     return { items, total: totalRow?.total ?? 0 };
   }
 
-  async facets(): Promise<GalleryFacets> {
-    const published = eq(artifacts.status, "published");
+  async facets(viewer: GalleryViewer): Promise<GalleryFacets> {
+    const published = and(eq(artifacts.status, "published"), visibleTo(viewer))!;
     const [categoryRows, tagRows, [totalRow]] = await Promise.all([
       this.db
         .select({ slug: categories.slug, name: categories.name, count: count(artifacts.id) })
@@ -87,6 +101,8 @@ export class DrizzleGalleryRepository implements GalleryRepository {
 
   private conditions(c: GalleryCriteria): SQL[] {
     const conditions: SQL[] = [inArray(artifacts.status, c.statuses)];
+    const visible = visibleTo(c.viewer);
+    if (visible) conditions.push(visible);
     if (c.authorId) conditions.push(eq(artifacts.authorId, c.authorId));
     if (c.categorySlug) {
       conditions.push(

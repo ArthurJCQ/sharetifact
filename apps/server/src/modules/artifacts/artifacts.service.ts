@@ -13,6 +13,7 @@ import { MAX_ARTIFACT_BYTES } from "@sharetifact/shared";
 import { badRequest, forbidden, notFound, unprocessable } from "../../shared/errors.js";
 import type { AuditLog } from "../audit/audit.js";
 import type { CategoryRepository } from "../taxonomy/taxonomy.js";
+import { matchTeam, type TeamRepository } from "../teams/teams.js";
 import type { User } from "../users/user.js";
 import {
   type Artifact,
@@ -31,6 +32,7 @@ import {
 export interface ArtifactsServiceDeps {
   artifacts: ArtifactRepository;
   categories: CategoryRepository;
+  teams: TeamRepository;
   content: ContentStore;
   builder: ArtifactBuilder;
   audit: AuditLog;
@@ -56,8 +58,11 @@ const ID_LENGTH = 6;
 export const canPublish = (user: User) => user.role === "publisher" || user.role === "admin";
 export const canEdit = (user: User, artifact: Artifact) =>
   canPublish(user) && (user.role === "admin" || artifact.author.id === user.id);
-const canSee = (user: User, artifact: Artifact) =>
-  artifact.status === "published" || user.role === "admin" || artifact.author.id === user.id;
+/** Un admin et l'auteur voient tout ; les autres, le publié sans team ou d'une team dont ils sont membres. */
+const canSee = (user: User, artifact: Artifact, teamIds: string[]) =>
+  user.role === "admin" ||
+  artifact.author.id === user.id ||
+  (artifact.status === "published" && (artifact.team === null || teamIds.includes(artifact.team.id)));
 
 const sha256 = (s: string) => createHash("sha256").update(s, "utf8").digest("hex");
 
@@ -76,7 +81,8 @@ export class ArtifactsService {
 
   async get(viewer: User, id: string): Promise<Artifact> {
     const artifact = await this.deps.artifacts.findById(id);
-    if (!artifact || !canSee(viewer, artifact)) throw notFound("Artefact introuvable");
+    const teamIds = artifact?.team ? await this.deps.teams.teamIdsOf(viewer.id) : [];
+    if (!artifact || !canSee(viewer, artifact, teamIds)) throw notFound("Artefact introuvable");
     return artifact;
   }
 
@@ -109,21 +115,30 @@ export class ArtifactsService {
     return { version, html: await this.deps.content.get(version.renderedPath) };
   }
 
-  search(viewer: User, params: SearchParams): Promise<Artifact[]> {
+  async search(viewer: User, params: SearchParams): Promise<Artifact[]> {
+    const teamIds = await this.deps.teams.teamIdsOf(viewer.id);
     return this.deps.artifacts.search({
       query: params.query?.trim() || undefined,
       categorySlug: params.category,
       tagSlugs: params.tags?.map(slugify).filter(Boolean),
       authorId: params.mine ? viewer.id : undefined,
       includeArchived: params.includeArchived,
-      viewer: { id: viewer.id, isAdmin: viewer.role === "admin" },
+      viewer: { id: viewer.id, isAdmin: viewer.role === "admin", teamIds },
       limit: Math.min(Math.max(params.limit ?? 20, 1), 100),
     });
   }
 
   async taxonomy() {
-    const [categories, tags] = await Promise.all([this.deps.categories.list(), this.deps.artifacts.listTags()]);
-    return { categories: categories.map(({ slug, name }) => ({ slug, name })), tags };
+    const [categories, tags, teams] = await Promise.all([
+      this.deps.categories.list(),
+      this.deps.artifacts.listTags(),
+      this.deps.teams.list(),
+    ]);
+    return {
+      categories: categories.map(({ slug, name }) => ({ slug, name })),
+      tags,
+      teams: teams.map(({ slug, name }) => ({ slug, name })),
+    };
   }
 
   // ─── Écriture ───────────────────────────────────────────────────────────
@@ -131,6 +146,7 @@ export class ArtifactsService {
   async publish(actor: User, input: PublishArtifactInput, origin: VersionOrigin): Promise<WriteResult> {
     this.assertCanPublish(actor);
     const categoryId = await this.resolveCategory(input.category);
+    const team = await this.resolveTeam(input.team);
     const id = await this.newId();
     const { version, compat } = await this.storeVersion(id, actor, input.type, input.content, {
       title: input.title,
@@ -143,6 +159,7 @@ export class ArtifactsService {
       title: input.title,
       description: input.description ?? null,
       categoryId: categoryId ?? null,
+      teamId: team?.id ?? null,
       status: input.status,
       authorId: actor.id,
       tags: normalizeTags(input.tags ?? []),
@@ -154,7 +171,7 @@ export class ArtifactsService {
       action: "artifact.published",
       targetType: "artifact",
       targetId: id,
-      metadata: { origin, type: input.type, status: input.status },
+      metadata: { origin, type: input.type, status: input.status, team: team?.slug ?? null },
     });
     return { artifact, versionCreated: true };
   }
@@ -167,6 +184,8 @@ export class ArtifactsService {
       ...(input.category !== undefined ? { categoryId: await this.resolveCategory(input.category) } : {}),
       ...(input.tags !== undefined ? { tags: normalizeTags(input.tags) } : {}),
     };
+    const team = await this.resolveTeam(input.team);
+    if (team !== undefined && (team?.id ?? null) !== (current.team?.id ?? null)) patch.teamId = team?.id ?? null;
 
     const type = input.type ?? current.currentVersion.type;
     let content = input.content;
@@ -271,6 +290,7 @@ export class ArtifactsService {
       status: artifact.status,
       category: artifact.category ? { slug: artifact.category.slug, name: artifact.category.name } : null,
       tags: artifact.tags,
+      team: artifact.team ? { slug: artifact.team.slug, name: artifact.team.name } : null,
       author: { email: artifact.author.email, name: artifact.author.name },
       currentVersion: artifact.currentVersion.number,
       type: artifact.currentVersion.type,
@@ -323,6 +343,11 @@ export class ArtifactsService {
     return found.id;
   }
 
+  private async resolveTeam(input: string | null | undefined) {
+    if (input === undefined) return undefined;
+    return matchTeam(input, await this.deps.teams.list());
+  }
+
   /** Compile puis dépose la source et le HTML rendu dans le bucket, sous une clé dérivée de l'empreinte. */
   private async storeVersion(
     artifactId: string,
@@ -371,7 +396,10 @@ export class ArtifactsService {
       action: "artifact.metadata_updated",
       targetType: "artifact",
       targetId: id,
-      metadata: { fields: Object.keys(patch) },
+      metadata: {
+        fields: Object.keys(patch),
+        ...(patch.teamId !== undefined ? { teamId: patch.teamId } : {}),
+      },
     });
   }
 }

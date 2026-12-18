@@ -10,6 +10,8 @@ import type {
   MagicLinkRequest,
   PublishArtifactInput,
   Role,
+  TeamDto,
+  TeamRefDto,
   UpdateArtifactInput,
   UserDto,
 } from "@sharetifact/shared";
@@ -54,6 +56,16 @@ export const api = {
   adminUsers: () => request<{ users: UserDto[] }>("/api/admin/users").then((r) => r.users),
   setRole: (id: string, role: Role) =>
     request<{ user: UserDto }>(`/api/admin/users/${id}/role`, json("PATCH", { role })).then((r) => r.user),
+  setUserTeams: (id: string, teamIds: string[]) =>
+    request<{ teams: TeamRefDto[] }>(`/api/admin/users/${id}/teams`, json("PUT", { teams: teamIds })).then(
+      (r) => r.teams,
+    ),
+
+  // Teams
+  teams: () => request<{ teams: TeamDto[] }>("/api/teams").then((r) => r.teams),
+  createTeam: (name: string) =>
+    request<{ team: TeamRefDto & { id: string } }>("/api/admin/teams", json("POST", { name })).then((r) => r.team),
+  deleteTeam: (id: string) => request<void>(`/api/admin/teams/${id}`, { method: "DELETE" }),
 
   // Galerie
   gallery: (params: URLSearchParams) => request<GalleryPageDto>(`/api/artifacts?${params.toString()}`),
