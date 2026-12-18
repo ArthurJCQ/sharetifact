@@ -1,5 +1,5 @@
 import request from "supertest";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { buildTestContext, loginAs } from "../../test/helpers.js";
 
 type Ctx = ReturnType<typeof buildTestContext>;
@@ -100,6 +100,34 @@ describe("Allowed domains linked to a team", () => {
     const me = (await request(ctx.app).get("/api/me").set("Cookie", cookie).expect(200)).body.user;
     expect(me.teams).toEqual([{ slug: "acme", name: "Acme" }]);
     expect(ctx.audit.events.map((e) => e.action)).toContain("user.teams_joined_by_domain");
+  });
+
+  it("retries joining the team at the next sign-in if it failed", async () => {
+    const { ctx, admin, team } = await setup();
+    await request(ctx.app)
+      .post("/api/admin/domains")
+      .set("Cookie", admin)
+      .send({ domain: "acme.io", teamId: team.id })
+      .expect(201);
+
+    vi.spyOn(ctx.teamRepository, "addMembers").mockRejectedValueOnce(new Error("database down"));
+    await expect(loginAs(ctx, "bob@acme.io")).rejects.toThrow();
+    expect(await teamsOf(ctx, "bob@acme.io")).toEqual([]);
+
+    await loginAs(ctx, "bob@acme.io");
+    expect(await teamsOf(ctx, "bob@acme.io")).toEqual([team.id]);
+  });
+
+  it("adds an account created before its first web sign-in (MCP stdio) to the team", async () => {
+    const { ctx, admin, team } = await setup();
+    await request(ctx.app)
+      .post("/api/admin/domains")
+      .set("Cookie", admin)
+      .send({ domain: "acme.io", teamId: team.id })
+      .expect(201);
+    await ctx.users.create({ email: "bot@acme.io", role: "publisher" });
+    await loginAs(ctx, "bot@acme.io");
+    expect(await teamsOf(ctx, "bot@acme.io")).toEqual([team.id]);
   });
 
   it("gives new members access to the team's artifacts right away", async () => {

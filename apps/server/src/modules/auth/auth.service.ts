@@ -102,20 +102,19 @@ export class AuthService {
   private async upsertUserOnLogin(email: string, now: Date): Promise<User> {
     const { users } = this.deps;
     const isBootstrapAdmin = this.config.adminEmails.includes(email);
-    const existing = await users.findByEmail(email);
+    const user =
+      (await users.findByEmail(email)) ?? (await users.create({ email, role: isBootstrapAdmin ? "admin" : "viewer" }));
 
-    if (!existing) {
-      const created = await users.create({ email, role: isBootstrapAdmin ? "admin" : "viewer" });
-      await this.joinDomainTeams(created);
-      return users.update(created.id, { lastLoginAt: now });
-    }
-    return users.update(existing.id, {
+    // First sign-in, even for an account created elsewhere (MCP stdio): lastLoginAt is only set once the
+    // teams are joined, so a failure here is retried at the next sign-in.
+    if (!user.lastLoginAt) await this.joinDomainTeams(user);
+    return users.update(user.id, {
       lastLoginAt: now,
-      ...(isBootstrapAdmin && existing.role !== "admin" ? { role: "admin" as const } : {}),
+      ...(isBootstrapAdmin && user.role !== "admin" ? { role: "admin" as const } : {}),
     });
   }
 
-  /** A new user joins the teams linked to their email domain (subdomains included). */
+  /** At their first sign-in, a user joins the teams linked to their email domain (subdomains included). */
   private async joinDomainTeams(user: User): Promise<void> {
     const { allowedDomains, teams, audit } = this.deps;
     const teamIds = new Set(

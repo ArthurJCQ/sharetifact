@@ -43,6 +43,13 @@
       "when": 1797607833525,
       "tag": "0005_domain_teams",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797608497608,
+      "tag": "0006_seed_markers",
+      "breakpoints": true
     }
   ]
 }

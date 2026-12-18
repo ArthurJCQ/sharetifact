@@ -46,6 +46,12 @@ export const users = pgTable("users", {
   lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
 });
 
+/** Reference data seeded once: one row per seed already applied, so later starts do not redo it. */
+export const seedMarkers = pgTable("seed_markers", {
+  name: text("name").primaryKey(),
+  appliedAt: timestamp("applied_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 /**
  * Email domains allowed to sign in (subdomains included), managed by admins.
  * A domain linked to a team adds new users of that domain to the team at their first sign-in.

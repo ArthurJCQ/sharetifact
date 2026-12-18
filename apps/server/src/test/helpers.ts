@@ -63,7 +63,6 @@ export function buildTestContext(opts: { adminEmails?: string[]; galleryEntries?
   const sessions = new MemorySessionRepository();
   const mailer = new MemoryMailer();
   const audit = new MemoryAuditLog();
-  const domainRepository = new MemoryDomainRepository(["example.com", "example.org"]);
   const gallery = new MemoryGalleryRepository(opts.galleryEntries ?? [], CATEGORIES);
 
   const hasher = createTokenHasher("test-secret-test-secret-test-secret!");
@@ -73,6 +72,7 @@ export function buildTestContext(opts: { adminEmails?: string[]; galleryEntries?
   const teamRepository: MemoryTeamRepository = new MemoryTeamRepository((teamId): number =>
     artifactRepository.countByTeam(teamId),
   );
+  const domainRepository = new MemoryDomainRepository(["example.com", "example.org"], teamRepository);
   const artifactRepository: MemoryArtifactRepository = new MemoryArtifactRepository(
     users,
     CATEGORIES,

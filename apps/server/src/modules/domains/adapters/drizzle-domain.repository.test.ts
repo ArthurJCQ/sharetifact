@@ -36,9 +36,16 @@ describe.skipIf(!url)("DrizzleDomainRepository (Postgres)", () => {
     expect(await domains.list()).toEqual([{ domain: "example.com", teamId: null }]);
   });
 
+  it("does not seed ALLOWED_EMAIL_DOMAINS again once an admin has emptied the list", async () => {
+    await domains.delete("example.com");
+    await seedReferenceData(db, ["example.com"]);
+    expect(await domains.list()).toEqual([]);
+  });
+
   it("links a domain to a team, and unlinks it when the team is deleted", async () => {
     const team = await teams.create({ slug: "acme", name: "Acme" });
-    await domains.create({ domain: "acme.io", teamId: team.id });
+    expect(await domains.create({ domain: "acme.io", teamId: team.id }, [])).toBe(0);
+    expect(await domains.create({ domain: "acme.io", teamId: null }, [])).toBeNull();
     expect(await domains.find("acme.io")).toEqual({ domain: "acme.io", teamId: team.id });
     await teams.delete(team.id);
     expect(await domains.find("acme.io")).toEqual({ domain: "acme.io", teamId: null });
@@ -56,5 +63,18 @@ describe.skipIf(!url)("DrizzleDomainRepository (Postgres)", () => {
     expect(await teams.addMembers(team.id, [a, b, b])).toBe(1);
     expect(await teams.addMembers(team.id, [])).toBe(0);
     expect((await teams.list()).find((t) => t.id === team.id)?.memberCount).toBe(2);
+  });
+
+  it("links a domain and adds its users in one transaction", async () => {
+    const team = await teams.create({ slug: "ops", name: "Ops" });
+    const [u] = await db.insert(users).values({ email: "u@ops.io" }).returning();
+    expect(await domains.create({ domain: "ops.io", teamId: null }, [])).toBe(0);
+
+    // An unknown user makes the insert fail: the link is rolled back with it.
+    await expect(domains.setTeam("ops.io", team.id, [u!.id, "00000000-0000-4000-8000-000000000000"])).rejects.toThrow();
+    expect(await domains.find("ops.io")).toEqual({ domain: "ops.io", teamId: null });
+
+    expect(await domains.setTeam("ops.io", team.id, [u!.id])).toBe(1);
+    expect(await teams.teamIdsOf(u!.id)).toEqual([team.id]);
   });
 });

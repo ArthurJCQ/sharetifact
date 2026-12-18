@@ -37,12 +37,10 @@ export class DomainsService {
   }
 
   async create(actor: User, { domain, teamId }: CreateAllowedDomainInput): Promise<DomainChange> {
-    if (await this.deps.domains.find(domain)) {
-      throw new AppError(409, "conflict", `Le domaine « ${domain} » est déjà autorisé`);
-    }
     await this.assertTeamExists(teamId ?? null);
-    await this.deps.domains.create({ domain, teamId: teamId ?? null });
-    const addedToTeam = await this.addExistingUsers(domain, teamId ?? null);
+    const memberIds = teamId ? await this.existingUserIds(domain) : [];
+    const addedToTeam = await this.deps.domains.create({ domain, teamId: teamId ?? null }, memberIds);
+    if (addedToTeam === null) throw new AppError(409, "conflict", `Le domaine « ${domain} » est déjà autorisé`);
     await this.deps.audit.record({
       actorId: actor.id,
       action: "domain.added",
@@ -57,8 +55,8 @@ export class DomainsService {
     const existing = await this.deps.domains.find(domain);
     if (!existing) throw notFound("Domaine introuvable");
     await this.assertTeamExists(teamId);
-    await this.deps.domains.setTeam(domain, teamId);
-    const addedToTeam = teamId === existing.teamId ? 0 : await this.addExistingUsers(domain, teamId);
+    const memberIds = teamId && teamId !== existing.teamId ? await this.existingUserIds(domain) : [];
+    const addedToTeam = await this.deps.domains.setTeam(domain, teamId, memberIds);
     await this.deps.audit.record({
       actorId: actor.id,
       action: "domain.team_changed",
@@ -93,10 +91,8 @@ export class DomainsService {
     if (teamId && !(await this.deps.teams.findById(teamId))) throw badRequest(`Team inconnue : ${teamId}`);
   }
 
-  private async addExistingUsers(domain: string, teamId: string | null): Promise<number> {
-    if (!teamId) return 0;
-    const userIds = (await this.deps.users.list()).filter((u) => emailMatchesDomain(u.email, domain)).map((u) => u.id);
-    return this.deps.teams.addMembers(teamId, userIds);
+  private async existingUserIds(domain: string): Promise<string[]> {
+    return (await this.deps.users.list()).filter((u) => emailMatchesDomain(u.email, domain)).map((u) => u.id);
   }
 
   private async dto(domain: string): Promise<AllowedDomainDto> {

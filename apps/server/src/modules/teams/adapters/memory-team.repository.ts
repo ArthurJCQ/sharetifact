@@ -59,7 +59,8 @@ export class MemoryTeamRepository implements TeamRepository {
   }
 
   async addMembers(teamId: string, userIds: string[]) {
-    if (!this.rows.has(teamId)) return 0;
+    // Like the foreign key in Postgres.
+    if (!this.rows.has(teamId)) throw new Error(`Unknown team: ${teamId}`);
     const added = [...new Set(userIds)].filter(
       (userId) => !this.members.some((m) => m.teamId === teamId && m.userId === userId),
     );
