@@ -10,7 +10,7 @@ describe("magicLinkEmail", () => {
     expect(html.match(/href="https:\/\/sharetifact\.test\/auth\/callback\?token=a&amp;b&quot;c"/g)).toHaveLength(2);
     expect(html).toContain("15 minutes");
     // Repli en fond uni pour les messageries qui ignorent les dégradés (Outlook).
-    expect(html).toContain('bgcolor="#4f46e5"');
+    expect(html).toContain('bgcolor="#d33857"');
     expect(text).toContain(url);
   });
 });

@@ -79,11 +79,11 @@ function sendConfirmPage(res: Response, token: string) {
     .type("html")
     .send(
       `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Connexion à Sharetifact</title><style>
-  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #f5f6f8; color: #3c3c3c;
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #f5f6f8; color: #001733;
     font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
   main { background: #fff; max-width: 400px; margin: 24px; padding: 32px; border-radius: 20px; border: 1px solid #ececec; box-shadow: 0 8px 24px rgba(0,0,0,.08); text-align: center; }
   h1 { font-size: 1.3em; margin: 0 0 12px; }
-  button { margin-top: 16px; width: 100%; padding: 12px 16px; border-radius: 999px; border: 1px solid #4f46e5; background: #4f46e5; color: #fff; font-weight: 600; font: inherit; cursor: pointer; }
+  button { margin-top: 16px; width: 100%; padding: 12px 16px; border-radius: 999px; border: 1px solid #d33857; background: #d33857; color: #fff; font-weight: 600; font: inherit; cursor: pointer; }
 </style></head><body><main>
   <h1>Connexion à Sharetifact</h1>
   <p>Cliquez sur le bouton pour terminer votre connexion.</p>
