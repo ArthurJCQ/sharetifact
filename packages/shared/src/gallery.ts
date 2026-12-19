@@ -43,7 +43,7 @@ export interface ArtifactCardDto {
   type: ArtifactType | null;
   category: { slug: string; name: string } | null;
   tags: { slug: string; name: string }[];
-  /** Team qui peut voir l'artefact ; null : tout le monde. */
+  /** Team qui peut voir l'artefact ; null : interne (Auteurs et admins). */
   team: TeamRefDto | null;
   author: PersonDto;
   currentVersion: number | null;

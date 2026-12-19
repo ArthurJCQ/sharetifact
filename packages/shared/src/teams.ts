@@ -21,6 +21,6 @@ export type SetUserTeamsInput = z.infer<typeof setUserTeamsSchema>;
 
 /**
  * Team d'un artefact à la publication ou à la mise à jour : slug ou nom d'une team existante.
- * null (ou absent à la publication) : visible par tout le monde.
+ * null (ou absent à la publication) : interne, visible par les Auteurs et les admins.
  */
 export const artifactTeamSchema = z.string().trim().max(60).nullish();

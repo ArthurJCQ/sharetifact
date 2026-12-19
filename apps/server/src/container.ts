@@ -77,11 +77,12 @@ export function buildContainer(env: Env, options: { logToStderr?: boolean } = {}
     { appBaseUrl: env.APP_BASE_URL },
   );
 
+  const oauthTokens = new DrizzleOAuthTokenRepository(db);
   const oauth = new OAuthService(
     {
       clients: new DrizzleOAuthClientRepository(db),
       requests: new DrizzleAuthorizationRequestRepository(db),
-      tokens: new DrizzleOAuthTokenRepository(db),
+      tokens: oauthTokens,
       audit,
       hasher,
       clock: systemClock,
@@ -110,7 +111,7 @@ export function buildContainer(env: Env, options: { logToStderr?: boolean } = {}
     logger,
     cookie: sessionCookieConfig(env.NODE_ENV === "production"),
     auth,
-    users: new UsersService(users, audit, teamRepository),
+    users: new UsersService(users, audit, teamRepository, oauthTokens, systemClock),
     teams: new TeamsService({ teams: teamRepository, users, audit }),
     domains: new DomainsService(
       { domains: domainRepository, teams: teamRepository, users, audit },

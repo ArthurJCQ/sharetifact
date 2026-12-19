@@ -4,11 +4,11 @@ import type { Database } from "../../../db/client.js";
 import { artifactTags, artifactVersions, artifacts, categories, tags, teams, users } from "../../../db/schema.js";
 import type { GalleryCriteria, GalleryFacets, GalleryRepository, GalleryResult, GalleryViewer } from "../gallery.js";
 
-/** Artefacts sans team, d'une team du demandeur, ou les siens ; tout pour un admin. */
+/** Artefacts d'une team du demandeur, les siens, et sans team pour un Auteur ; tout pour un admin. */
 function visibleTo(viewer: GalleryViewer): SQL | undefined {
   if (viewer.isAdmin) return undefined;
   return or(
-    isNull(artifacts.teamId),
+    ...(viewer.seesTeamless ? [isNull(artifacts.teamId)] : []),
     eq(artifacts.authorId, viewer.id),
     ...(viewer.teamIds.length ? [inArray(artifacts.teamId, viewer.teamIds)] : []),
   );

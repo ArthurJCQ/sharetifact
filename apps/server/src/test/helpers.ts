@@ -125,7 +125,7 @@ export function buildTestContext(opts: { adminEmails?: string[]; galleryEntries?
     logger,
     cookie: sessionCookieConfig(false),
     auth,
-    users: new UsersService(users, audit, teamRepository),
+    users: new UsersService(users, audit, teamRepository, oauthTokens, clock),
     teams: new TeamsService({ teams: teamRepository, users, audit }),
     domains: new DomainsService(
       { domains: domainRepository, teams: teamRepository, users, audit },

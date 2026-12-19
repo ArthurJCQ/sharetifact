@@ -20,5 +20,9 @@ export function usersRoutes(users: UsersService): Router {
     res.json({ user: updated });
   });
 
+  router.delete("/admin/users/:id/mcp-connections", requireRole("admin"), async (req, res) => {
+    res.json({ revoked: await users.revokeMcpConnections(req.user!, String(req.params.id)) });
+  });
+
   return router;
 }

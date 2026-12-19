@@ -58,11 +58,14 @@ const ID_LENGTH = 6;
 export const canPublish = (user: User) => user.role === "publisher" || user.role === "admin";
 export const canEdit = (user: User, artifact: Artifact) =>
   canPublish(user) && (user.role === "admin" || artifact.author.id === user.id);
-/** Un admin et l'auteur voient tout ; les autres, le publié sans team ou d'une team dont ils sont membres. */
+/**
+ * Un admin et l'auteur voient tout ; les autres, le publié d'une team dont ils sont membres,
+ * et, pour les Auteurs seulement, le publié sans team (interne : jamais montré aux lecteurs).
+ */
 const canSee = (user: User, artifact: Artifact, teamIds: string[]) =>
   user.role === "admin" ||
   artifact.author.id === user.id ||
-  (artifact.status === "published" && (artifact.team === null || teamIds.includes(artifact.team.id)));
+  (artifact.status === "published" && (artifact.team === null ? canPublish(user) : teamIds.includes(artifact.team.id)));
 
 const sha256 = (s: string) => createHash("sha256").update(s, "utf8").digest("hex");
 
@@ -123,7 +126,7 @@ export class ArtifactsService {
       tagSlugs: params.tags?.map(slugify).filter(Boolean),
       authorId: params.mine ? viewer.id : undefined,
       includeArchived: params.includeArchived,
-      viewer: { id: viewer.id, isAdmin: viewer.role === "admin", teamIds },
+      viewer: { id: viewer.id, isAdmin: viewer.role === "admin", seesTeamless: canPublish(viewer), teamIds },
       limit: Math.min(Math.max(params.limit ?? 20, 1), 100),
     });
   }

@@ -14,6 +14,16 @@ async function loginAs(ctx: Ctx, email: string, role?: Role): Promise<string> {
   return res.headers["set-cookie"]![0]!.split(";")[0]!;
 }
 
+/** Team des lecteurs : sans team, un artefact est interne (Auteurs et admins) et un lecteur ne le voit pas. */
+async function readersTeam(ctx: Ctx) {
+  return ctx.teamRepository.create({ slug: "lecteurs", name: "Lecteurs" });
+}
+
+async function joinTeam(ctx: Ctx, email: string, teamId: string) {
+  const user = (await ctx.users.findByEmail(email))!;
+  await ctx.teamRepository.setUserTeams(user.id, [teamId]);
+}
+
 const PAGE = `<!doctype html><html><body><h1>Tableau de bord</h1><p>Version initiale</p></body></html>`;
 
 function publish(ctx: Ctx, cookie: string, body: Record<string, unknown> = {}) {
@@ -42,7 +52,8 @@ describe("API artefacts", () => {
   it("publie la v1, normalise les tags et sert le rendu dans une sandbox", async () => {
     const ctx = buildTestContext();
     const author = await loginAs(ctx, "auteur@example.org", "publisher");
-    const res = await publish(ctx, author).expect(201);
+    const team = await readersTeam(ctx);
+    const res = await publish(ctx, author, { team: "lecteurs" }).expect(201);
     const { artifact } = res.body;
     expect(artifact.id).toMatch(/^[2-9a-z]{6}$/);
     expect(artifact).toMatchObject({
@@ -61,6 +72,7 @@ describe("API artefacts", () => {
     });
 
     const viewer = await loginAs(ctx, "lecteur@example.org");
+    await joinTeam(ctx, "lecteur@example.org", team.id);
     const detail = await request(ctx.app).get(`/api/artifacts/${artifact.id}`).set("Cookie", viewer).expect(200);
     expect(detail.body.artifact.canEdit).toBe(false);
 
@@ -176,7 +188,8 @@ describe("API artefacts", () => {
   it("sert le lien de partage en pleine page, après connexion si besoin", async () => {
     const ctx = buildTestContext();
     const author = await loginAs(ctx, "auteur@example.org", "publisher");
-    const { artifact } = (await publish(ctx, author).expect(201)).body;
+    const team = await readersTeam(ctx);
+    const { artifact } = (await publish(ctx, author, { team: "lecteurs" }).expect(201)).body;
 
     // Sans session : connexion, puis retour sur le lien de partage.
     const anon = await request(ctx.app).get(`/r/${artifact.id}`).expect(303);
@@ -189,6 +202,7 @@ describe("API artefacts", () => {
     const login = await request(ctx.app).post("/auth/callback").type("form").send({ token }).expect(303);
     expect(login.headers.location).toBe(`/r/${artifact.id}`);
     const viewer = login.headers["set-cookie"]![0]!.split(";")[0]!;
+    await joinTeam(ctx, "lecteur@example.org", team.id);
 
     const page = await request(ctx.app).get(`/r/${artifact.id}`).set("Cookie", viewer).expect(200);
     expect(page.text).toBe(PAGE);
@@ -203,7 +217,8 @@ describe("API artefacts", () => {
   it("renvoie vers la connexion un lien de rendu ouvert sans session, puis ramène sur l'artefact", async () => {
     const ctx = buildTestContext();
     const author = await loginAs(ctx, "auteur@example.org", "publisher");
-    const { artifact } = (await publish(ctx, author).expect(201)).body;
+    const team = await readersTeam(ctx);
+    const { artifact } = (await publish(ctx, author, { team: "lecteurs" }).expect(201)).body;
     const id: string = artifact.id;
     const versionUrl = `/api/artifacts/${id}/versions/1/render`;
 
@@ -231,6 +246,7 @@ describe("API artefacts", () => {
     const login = await request(ctx.app).post("/auth/callback").type("form").send({ token }).expect(303);
     expect(login.headers.location).toBe(versionUrl);
     const viewer = login.headers["set-cookie"]![0]!.split(";")[0]!;
+    await joinTeam(ctx, "lecteur@example.org", team.id);
     const page = await request(ctx.app)
       .get(versionUrl)
       .set("Cookie", viewer)

@@ -24,7 +24,7 @@ export class TeamsService {
   async create(actor: User, name: string): Promise<Team> {
     const slug = slugify(name);
     if (!slug) throw badRequest("Le nom de la team doit contenir au moins une lettre ou un chiffre");
-    if (EVERYONE_ALIASES.has(slug)) throw badRequest(`« ${name} » est réservé : il veut dire « Tout le monde »`);
+    if (EVERYONE_ALIASES.has(slug)) throw badRequest(`« ${name} » est réservé : il veut dire « sans team »`);
     if (await this.deps.teams.findBySlug(slug)) {
       throw new AppError(409, "conflict", `Une team « ${name} » existe déjà`);
     }
@@ -48,7 +48,7 @@ export class TeamsService {
       throw new AppError(
         409,
         "conflict",
-        `La team « ${team.name} » a encore ${stats.artifactCount} artefact(s) : passez-les à une autre team ou à « Tout le monde » avant de la supprimer.`,
+        `La team « ${team.name} » a encore ${stats.artifactCount} artefact(s) : passez-les à une autre team ou en interne avant de la supprimer.`,
       );
     }
     await this.deps.teams.delete(id);

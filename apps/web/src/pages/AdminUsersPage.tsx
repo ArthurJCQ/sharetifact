@@ -1,4 +1,13 @@
-import { Checkbox, DataTable, Dropdown, InformationBanner, SearchField, useToast } from "../ui";
+import {
+  ActionButton,
+  Checkbox,
+  DataTable,
+  Dropdown,
+  InformationBanner,
+  MessageModal,
+  SearchField,
+  useToast,
+} from "../ui";
 import { ROLES, type Role, type TeamDto, type UserDto } from "@sharetifact/shared";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
@@ -15,6 +24,8 @@ export function AdminUsersPage() {
   const [teams, setTeams] = useState<TeamDto[]>([]);
   const [query, setQuery] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [revoking, setRevoking] = useState<UserDto | null>(null);
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     api
@@ -48,10 +59,27 @@ export function AdminUsersPage() {
     setError(null);
     try {
       const updated = await api.setRole(u.id, role);
-      setUsers((list) => list?.map((x) => (x.id === u.id ? updated : x)) ?? null);
+      // Redevenu lecteur, ses connexions MCP sont coupées par le serveur.
+      const mcpConnections = role === "viewer" ? 0 : u.mcpConnections;
+      setUsers((list) => list?.map((x) => (x.id === u.id ? { ...updated, mcpConnections } : x)) ?? null);
       toast.show(`${personName(u)} est maintenant ${ROLE_LABELS[role].toLowerCase()}`, { status: "positive" });
     } catch (e) {
       setError((e as Error).message);
+    }
+  }
+
+  async function revokeConnections(u: UserDto) {
+    setError(null);
+    setBusy(true);
+    try {
+      const revoked = await api.revokeMcpConnections(u.id);
+      setUsers((list) => list?.map((x) => (x.id === u.id ? { ...x, mcpConnections: 0 } : x)) ?? null);
+      toast.show(`${revoked} connexion(s) MCP de ${personName(u)} révoquée(s)`, { status: "positive" });
+      setRevoking(null);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -66,7 +94,8 @@ export function AdminUsersPage() {
         <h1>Utilisateurs</h1>
         <p className="page-head__subtitle">
           Les comptes sont créés à la première connexion. Passez les personnes qui publient en « Auteur » pour qu'ils
-          puissent publier.
+          puissent publier, depuis l'interface ou depuis leur assistant (connecteur MCP). Repasser un Auteur en lecteur
+          coupe ses connexions MCP.
         </p>
       </header>
 
@@ -149,9 +178,43 @@ export function AdminUsersPage() {
                   </span>
                 ),
             },
+            {
+              key: "mcp",
+              header: "Connexions MCP",
+              render: (u) =>
+                u.mcpConnections ? (
+                  <span className="mcp-cell">
+                    <span>{u.mcpConnections} active(s)</span>
+                    <ActionButton variant="tertiary" onClick={() => setRevoking(u)}>
+                      Révoquer
+                    </ActionButton>
+                  </span>
+                ) : (
+                  <span className="muted small">Aucune</span>
+                ),
+            },
           ]}
         />
       </div>
+
+      <MessageModal
+        open={revoking !== null}
+        onOpenChange={(open) => !open && setRevoking(null)}
+        status="warning"
+        title={revoking ? `Révoquer les connexions MCP de ${personName(revoking)} ?` : ""}
+        description="Ses assistants (Claude, ChatGPT…) perdent l'accès tout de suite. Pour publier à nouveau, il devra reconnecter le connecteur et refaire le consentement."
+        loading={busy}
+        actions={
+          <>
+            <ActionButton variant="negative" onClick={() => revoking && void revokeConnections(revoking)}>
+              Révoquer
+            </ActionButton>
+            <ActionButton variant="secondary" onClick={() => setRevoking(null)}>
+              Annuler
+            </ActionButton>
+          </>
+        }
+      />
     </div>
   );
 }

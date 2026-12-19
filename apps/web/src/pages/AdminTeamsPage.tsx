@@ -56,8 +56,8 @@ export function AdminTeamsPage() {
         <h1>Teams</h1>
         <p className="page-head__subtitle">
           Un artefact lié à une team n'est visible que par ses membres (et par son auteur et les admins). Sans team, il
-          est visible par tout le monde. Les membres s'ajoutent depuis la page{" "}
-          <Link to="/admin/users">Utilisateurs</Link>, ou automatiquement en liant un{" "}
+          est interne : seuls les Auteurs et les admins le voient, jamais les lecteurs. Les membres s'ajoutent depuis la
+          page <Link to="/admin/users">Utilisateurs</Link>, ou automatiquement en liant un{" "}
           <Link to="/admin/domains">domaine</Link> à la team.
         </p>
       </header>
@@ -104,9 +104,7 @@ export function AdminTeamsPage() {
                   variant="tertiary"
                   disabled={t.artifactCount > 0}
                   title={
-                    t.artifactCount > 0
-                      ? "Passez d'abord ses artefacts à une autre team ou à « Tout le monde »"
-                      : undefined
+                    t.artifactCount > 0 ? "Passez d'abord ses artefacts à une autre team ou en interne" : undefined
                   }
                   onClick={() => void remove(t)}
                 >
@@ -117,7 +115,9 @@ export function AdminTeamsPage() {
           ]}
         />
         {teams?.length === 0 && (
-          <p className="muted">Aucune team pour l'instant : tout est visible par tout le monde.</p>
+          <p className="muted">
+            Aucune team pour l'instant : les artefacts sont internes, les lecteurs n'en voient aucun.
+          </p>
         )}
       </div>
     </div>

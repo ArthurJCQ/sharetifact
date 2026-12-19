@@ -20,14 +20,16 @@ export function ArtifactCard({ artifact }: { artifact: ArtifactCardDto }) {
         {artifact.type && <span className="artifact-card__type">{TYPE_LABELS[artifact.type]}</span>}
       </div>
       <div className="artifact-card__body">
-        {(artifact.status === "draft" || isNew || isUpdated || artifact.team) && (
-          <div className="artifact-card__badges">
-            {artifact.status === "draft" && <Badge status="warning">Brouillon</Badge>}
-            {artifact.team && <Badge status="inactive">{`Team ${artifact.team.name}`}</Badge>}
-            {isNew && <Badge status="positive">Nouveau</Badge>}
-            {isUpdated && <Badge status="info">Mis à jour</Badge>}
-          </div>
-        )}
+        <div className="artifact-card__badges">
+          {artifact.status === "draft" && <Badge status="warning">Brouillon</Badge>}
+          {artifact.team ? (
+            <Badge status="inactive">{`Team ${artifact.team.name}`}</Badge>
+          ) : (
+            <Badge status="inactive">Interne</Badge>
+          )}
+          {isNew && <Badge status="positive">Nouveau</Badge>}
+          {isUpdated && <Badge status="info">Mis à jour</Badge>}
+        </div>
         <h3 className="artifact-card__title">
           {/* Le lien couvre toute la carte (::after) : un seul arrêt de tabulation par carte. */}
           <Link to={`/a/${artifact.id}`} className="artifact-card__link">

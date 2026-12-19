@@ -146,7 +146,7 @@ export const artifacts = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "restrict" }),
     status: artifactStatus("status").notNull().default("draft"),
-    /** Team qui peut voir l'artefact ; null : tout le monde. Une team utilisée ne peut pas être supprimée. */
+    /** Team qui peut voir l'artefact ; null : interne (Auteurs et admins). Une team utilisée ne peut pas être supprimée. */
     teamId: uuid("team_id").references(() => teams.id, { onDelete: "restrict" }),
     currentVersionId: uuid("current_version_id").references((): AnyPgColumn => artifactVersions.id, {
       onDelete: "set null",

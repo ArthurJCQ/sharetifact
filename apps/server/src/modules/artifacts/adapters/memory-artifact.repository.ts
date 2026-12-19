@@ -105,7 +105,8 @@ export class MemoryArtifactRepository implements ArtifactRepository {
         (r) =>
           params.viewer.isAdmin ||
           r.authorId === params.viewer.id ||
-          (r.status === "published" && (r.teamId === null || params.viewer.teamIds.includes(r.teamId))),
+          (r.status === "published" &&
+            (r.teamId === null ? params.viewer.seesTeamless : params.viewer.teamIds.includes(r.teamId))),
       )
       .filter((r) => params.includeArchived || r.status !== "archived")
       .filter((r) => !params.authorId || r.authorId === params.authorId)

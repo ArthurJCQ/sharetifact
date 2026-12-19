@@ -40,7 +40,7 @@ export interface ArtifactDetailDto {
   status: ArtifactStatus;
   category: { slug: string; name: string } | null;
   tags: { slug: string; name: string }[];
-  /** Team qui peut voir l'artefact ; null : tout le monde. */
+  /** Team qui peut voir l'artefact ; null : interne (Auteurs et admins). */
   team: TeamRefDto | null;
   author: PersonDto;
   /** Numéro de la version courante. */
@@ -86,7 +86,7 @@ const metadata = {
   /** Slug de catégorie, null pour aucune. */
   category: z.string().trim().max(60).nullish(),
   tags: tagList.optional(),
-  /** Slug ou nom de team ; null ou absent : visible par tout le monde. */
+  /** Slug ou nom de team ; null ou absent : interne (Auteurs et admins). */
   team: artifactTeamSchema,
   note: z.string().trim().max(500).optional(),
 };

@@ -5,7 +5,7 @@ A private gallery for sharing, within an organization, the artifacts produced by
 - Publish from the web interface, or straight from your assistant (Claude, ChatGPT, or any MCP client) through the built-in MCP connector.
 - Each artifact has a stable share link, a version history, a category and tags; the gallery can be filtered and searched.
 - Sign-in is passwordless, by a magic link sent by email, and only allowed email domains get in.
-- An artifact can be restricted to a team; without a team, every signed-in user can see it.
+- Viewers only see the artifacts of their teams (for instance, one team per client); an artifact without a team is internal, visible to publishers and admins only.
 
 ## How it works
 

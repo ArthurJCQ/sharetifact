@@ -34,6 +34,8 @@ export interface UserDto {
   role: Role;
   /** Teams dont l'utilisateur est membre. */
   teams: TeamRefDto[];
+  /** Connexions MCP actives (assistants autorisés par OAuth). Renseigné dans l'administration seulement. */
+  mcpConnections?: number;
 }
 
 export interface CategoryDto {

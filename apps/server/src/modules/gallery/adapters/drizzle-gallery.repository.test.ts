@@ -21,8 +21,13 @@ describe.skipIf(!url)("DrizzleGalleryRepository (Postgres)", () => {
   const repo = new DrizzleGalleryRepository(db);
   let authorId = "";
   let teamId = "";
-  /** Lecteur sans team, qui n'est pas l'auteur des fixtures. */
-  const stranger = { id: "00000000-0000-4000-8000-000000000000", isAdmin: false, teamIds: [] as string[] };
+  /** Auteur sans team, qui n'est pas l'auteur des fixtures : il voit les artefacts sans team. */
+  const stranger = {
+    id: "00000000-0000-4000-8000-000000000000",
+    isAdmin: false,
+    seesTeamless: true,
+    teamIds: [] as string[],
+  };
 
   const criteria = (patch: Partial<GalleryCriteria> = {}): GalleryCriteria => ({
     terms: [],
@@ -190,11 +195,18 @@ describe.skipIf(!url)("DrizzleGalleryRepository (Postgres)", () => {
   it("réserve les artefacts d'une team à ses membres, à leur auteur et aux admins", async () => {
     expect(await ids()).not.toContain("a5");
     expect(await ids({ viewer: { ...stranger, teamIds: [teamId] } })).toEqual(["a2", "a3", "a1", "a5"]);
-    expect(await ids({ viewer: { id: authorId, isAdmin: false, teamIds: [] } })).toContain("a5");
+    expect(await ids({ viewer: { id: authorId, isAdmin: false, seesTeamless: true, teamIds: [] } })).toContain("a5");
     expect(await ids({ viewer: { ...stranger, isAdmin: true } })).toContain("a5");
     const page = await repo.search(criteria({ viewer: { ...stranger, teamIds: [teamId] }, tagSlugs: ["rh"] }));
     expect(page.items.find((i) => i.id === "a5")?.team).toEqual({ slug: "rh-team", name: "RH team" });
     expect((await repo.facets({ ...stranger, teamIds: [teamId] })).total).toBe(4);
+  });
+
+  it("ne montre pas les artefacts sans team aux lecteurs", async () => {
+    const reader = { ...stranger, seesTeamless: false };
+    expect(await ids({ viewer: reader })).toEqual([]);
+    expect(await ids({ viewer: { ...reader, teamIds: [teamId] } })).toEqual(["a5"]);
+    expect((await repo.facets(reader)).total).toBe(0);
   });
 
   it("compte les facettes sur le publié", async () => {

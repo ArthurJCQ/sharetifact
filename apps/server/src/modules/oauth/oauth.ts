@@ -60,4 +60,11 @@ export interface OAuthTokenRepository {
   /** Révoque un jeton encore actif. Renvoie false s'il l'était déjà (course entre deux rafraîchissements). */
   revoke(id: string, now: Date): Promise<boolean>;
   revokeFamily(familyId: string, now: Date): Promise<void>;
+  /**
+   * Connexions actives par utilisateur : une connexion est une famille de jetons (un consentement, puis ses
+   * rafraîchissements) dont le jeton de rafraîchissement n'est ni révoqué ni expiré.
+   */
+  countActiveConnections(userIds: string[], now: Date): Promise<Map<string, number>>;
+  /** Révoque tous les jetons encore actifs d'un utilisateur. Renvoie le nombre de connexions coupées. */
+  revokeAllForUser(userId: string, now: Date): Promise<number>;
 }
